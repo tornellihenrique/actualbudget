@@ -411,7 +411,9 @@ type SpecializedWidget =
   | FormulaWidget
   | SankeyWidget
   | AgeOfMoneyWidget
-  | BalanceForecastWidget;
+  | BalanceForecastWidget
+  | BillsWidget
+  | MonthSummaryWidget;
 export type DashboardWidgetEntity = SpecializedWidget | CustomReportWidget;
 export type NewDashboardWidgetEntity = Omit<
   DashboardWidgetEntity,
@@ -539,5 +541,19 @@ export type BalanceForecastWidget = AbstractWidget<
     series?: ForecastSeries[];
     // Opt-in rolling duration for schedules; absent means the saved timeFrame applies.
     monthsFromToday?: number;
+  } | null
+>;
+
+export type BillsWidget = AbstractWidget<
+  'bills-card',
+  {
+    name?: string;
+  } | null
+>;
+
+export type MonthSummaryWidget = AbstractWidget<
+  'month-summary-card',
+  {
+    name?: string;
   } | null
 >;
