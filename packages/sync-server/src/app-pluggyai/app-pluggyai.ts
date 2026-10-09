@@ -327,6 +327,103 @@ bankSync.post(
   }),
 );
 
+bankSync.post(
+  '/bills',
+  handleError(async (req, res) => {
+    const { accountId } = req.body || {};
+    const fileId = req.get('X-Actual-File-Id');
+    if (!!fileId) {
+      if (!isValidFileId(fileId)) {
+        res.status(400).send({
+          status: 'error',
+          reason: 'invalid-file-id',
+          details: 'invalid fileId',
+        });
+        return;
+      }
+
+      if (!UserService.canAccessActiveFile(fileId, res.locals.user_id)) {
+        res.status(403).send({
+          status: 'error',
+          reason: 'file-access-denied',
+          details: "You don't have permissions over this file",
+        });
+        return;
+      }
+    }
+
+    try {
+      const source = pluggyaiService.getCredentialSource(
+        fileId,
+        res.locals.allowGlobalBankSync,
+      );
+      if (!source) {
+        res.status(400).send({
+          status: 'error',
+          reason: 'not-configured',
+          details: 'Pluggy credentials are not configured',
+        });
+        return;
+      }
+
+      const account = await pluggyaiService.getAccountById(
+        accountId,
+        fileId,
+        res.locals.allowGlobalBankSync,
+      );
+      if (res.locals.apiKeyFileIds) {
+        const itemIds = (
+          secretsService.get(
+            SecretName.pluggyai_itemIds,
+            source === 'per-budget-file' ? fileId : null,
+          ) ?? ''
+        )
+          .split(',')
+          .map(item => item.trim());
+        if (!itemIds.includes(account.itemId)) {
+          res
+            .status(403)
+            .send({ status: 'error', reason: 'file-access-denied' });
+          return;
+        }
+      }
+
+      if (account.type !== 'CREDIT') {
+        res.send({ status: 'ok', data: { bills: [] } });
+        return;
+      }
+
+      const bills = (
+        await pluggyaiService.getCreditCardBillsByAccountId(
+          accountId,
+          fileId,
+          res.locals.allowGlobalBankSync,
+        )
+      )
+        .map(bill => ({
+          id: bill.id,
+          dueDate: getDate(new Date(bill.dueDate)),
+          totalAmount: bill.totalAmount,
+          minimumPaymentAmount: bill.minimumPaymentAmount ?? null,
+          paidAmount: (bill.payments ?? []).reduce(
+            (sum, payment) => sum + payment.amount,
+            0,
+          ),
+        }))
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+      res.send({ status: 'ok', data: { bills } });
+    } catch (error) {
+      res.send({
+        status: 'ok',
+        data: {
+          error: getErrorMessage(error),
+        },
+      });
+    }
+  }),
+);
+
 function getDate(date: Date) {
   return date.toISOString().split('T')[0];
 }

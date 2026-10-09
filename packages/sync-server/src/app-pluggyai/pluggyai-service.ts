@@ -120,6 +120,24 @@ export const pluggyaiService = {
     }
   },
 
+  getCreditCardBillsByAccountId: async (
+    accountId: string,
+    fileId?: string | null,
+    allowGlobal = true,
+  ) => {
+    try {
+      const client = getPluggyClient(fileId, allowGlobal);
+      const { results } = await client.fetchCreditCardBills(accountId, {
+        pageSize: 100,
+      });
+      return results;
+    } catch (error) {
+      console.error('Error fetching credit card bills');
+      debugSensitive('Error fetching credit card bills: %O', error);
+      throw error;
+    }
+  },
+
   getTransactionsByAccountId: async (
     accountId: string,
     startDate: string,
