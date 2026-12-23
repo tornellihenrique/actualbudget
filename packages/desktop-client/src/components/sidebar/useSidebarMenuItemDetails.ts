@@ -2,6 +2,8 @@ import type { ComponentType, SVGProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
+  SvgCreditCard,
+  SvgDashboard,
   SvgLibrary,
   SvgReports,
   SvgTag,
@@ -27,7 +29,9 @@ export function useSidebarMenuItemDetails(): Record<
   const { t } = useTranslation();
 
   return {
+    month: { title: t('Month'), Icon: SvgDashboard },
     budget: { title: t('Budget'), Icon: SvgWallet },
+    cards: { title: t('Cards'), Icon: SvgCreditCard },
     reports: { title: t('Reports'), Icon: SvgReports },
     schedules: { title: t('Schedules'), Icon: SvgCalendar3 },
     payees: { title: t('Payees'), Icon: SvgUserGroup },

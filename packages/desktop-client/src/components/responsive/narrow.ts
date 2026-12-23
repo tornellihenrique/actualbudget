@@ -18,3 +18,6 @@ export { MobileTagEditPage as TagEdit } from '#components/mobile/tags/MobileTagE
 
 export { MobileBankSyncPage as BankSync } from '#components/mobile/banksync/MobileBankSyncPage';
 export { MobileBankSyncAccountEditPage as BankSyncAccountEdit } from '#components/mobile/banksync/MobileBankSyncAccountEditPage';
+
+export { MonthPage as Month } from '#components/month/MonthPage';
+export { CardsPage as Cards } from '#components/cards/CardsPage';

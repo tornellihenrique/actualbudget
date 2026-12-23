@@ -14,7 +14,12 @@ import { MobileTransactionEntryPage } from './mobile-transaction-entry-page';
 import { SettingsPage } from './settings-page';
 
 const NAVBAR_ROWS = 2;
-const NAV_LINKS_HIDDEN_BY_DEFAULT = ['Reports', 'Schedules', 'Settings'];
+const NAV_LINKS_HIDDEN_BY_DEFAULT = [
+  'Accounts',
+  'Reports',
+  'Schedules',
+  'Settings',
+];
 const ROUTES_BY_PAGE = {
   Budget: '/budget',
   Accounts: '/accounts',

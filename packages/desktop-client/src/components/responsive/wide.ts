@@ -22,3 +22,6 @@ export { UserDirectoryPage } from '#components/admin/UserDirectory/UserDirectory
 // Account component is currently used for uncategorized transactions view.
 // Need to separate this to it's own component in the future.
 export { Account as Category } from '#components/accounts/Account';
+
+export { MonthPage as Month } from '#components/month/MonthPage';
+export { CardsPage as Cards } from '#components/cards/CardsPage';

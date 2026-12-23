@@ -8,6 +8,8 @@ import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 import {
   SvgAdd,
   SvgCog,
+  SvgCreditCard,
+  SvgDashboard,
   SvgPiggyBank,
   SvgReports,
   SvgWallet,
@@ -23,7 +25,7 @@ import { useScrollListener } from '#hooks/useScrollListener';
 import { setNotificationInset } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 
-const COLUMN_COUNT = 3;
+const COLUMN_COUNT = 4;
 const ROW_COUNT = 2;
 const PILL_HEIGHT = 15;
 const ROW_HEIGHT = 70;
@@ -124,6 +126,12 @@ export function MobileNavTabs() {
 
   const navTabs = [
     {
+      name: t('Month'),
+      path: '/month',
+      style: navTabStyle,
+      Icon: SvgDashboard,
+    },
+    {
       name: t('Budget'),
       path: '/budget',
       style: navTabStyle,
@@ -134,6 +142,12 @@ export function MobileNavTabs() {
       path: '/transactions/new',
       style: navTabStyle,
       Icon: SvgAdd,
+    },
+    {
+      name: t('Cards'),
+      path: '/cards',
+      style: navTabStyle,
+      Icon: SvgCreditCard,
     },
     {
       name: t('Accounts'),

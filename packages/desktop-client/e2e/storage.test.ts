@@ -148,9 +148,7 @@ test.describe('Browser storage', () => {
       [STORAGE_BACKEND_KEY, requestedBackend],
     );
     await page.goto('/');
-    await expect(page.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(page).openBudgetPage();
     await expectAllySavingsBalance(page, balance);
 
     await page.waitForTimeout(PERSIST_WAIT_MS);
@@ -272,9 +270,7 @@ test.describe('Browser storage', () => {
     const reloaded = page.waitForEvent('load', { timeout: 60_000 });
     await goBack.click();
     await reloaded;
-    await expect(page.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(page).openBudgetPage();
     await expectAllySavingsBalance(page, balance);
     expectStorageLayout(await inspectStorage(page), 'legacy');
     const settingsPage = await new Navigation(page).goToSettingsPage();
@@ -300,9 +296,7 @@ test.describe('Browser storage', () => {
 
     await setLegacyCopyUnreadable(page, false);
     await page.getByText('Test Budget').click();
-    await expect(page.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(page).openBudgetPage();
     await expectAllySavingsBalance(page, balance);
     await expect(async () => {
       expectStorageLayout(await inspectStorage(page), 'new');
@@ -321,9 +315,7 @@ test.describe('Browser storage', () => {
     await rewriteLegacyFirstBlocks(page, 'mark-write-ahead-logged');
 
     await page.getByText('Test Budget').click();
-    await expect(page.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(page).openBudgetPage();
     await expectAllySavingsBalance(page, balance);
     await expect(async () => {
       expectStorageLayout(await inspectStorage(page), 'new');
@@ -342,9 +334,7 @@ test.describe('Browser storage', () => {
     await page.getByRole('button', { name: 'Create new file' }).click();
     await new ConfigurationPage(page).waitForNewBudgetSetup();
     await page.getByRole('button', { name: 'Create budget' }).click();
-    await expect(page.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(page).openBudgetPage();
     await page.evaluate(() => window.$send('close-budget'));
     await page.reload();
     await expect(page.getByText('Test Budget')).toBeVisible({
@@ -518,9 +508,7 @@ test.describe('Browser storage', () => {
     await page.close();
     await secondTab.reload();
     await secondTab.getByText('Test Budget').click({ timeout: 60_000 });
-    await expect(secondTab.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(secondTab).openBudgetPage();
     await secondTab.close();
     await context.close();
   });

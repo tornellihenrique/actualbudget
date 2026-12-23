@@ -14,10 +14,11 @@ export class ConfigurationPage {
     this.heading = page.getByRole('heading');
   }
 
-  async createTestFile() {
-    await this.page
-      .getByRole('button', { name: 'Try the demo', exact: true })
-      .click();
+  // Budgets open on the month page
+  async openBudgetPage() {
+    const link = this.page.getByRole('link', { name: 'Budget', exact: true });
+    // The mobile navbar animates, which fails Playwright's stability check.
+    await link.evaluate((el: HTMLElement) => el.click());
     const budgetPage = new BudgetPage(this.page);
     // Wait for the budget page to be fully mounted before returning so
     // callers don't race the virtualized budget-table's layout step.
@@ -25,11 +26,16 @@ export class ConfigurationPage {
     return budgetPage;
   }
 
+  async createTestFile() {
+    await this.page
+      .getByRole('button', { name: 'Try the demo', exact: true })
+      .click();
+    return this.openBudgetPage();
+  }
+
   async createDemoFile() {
     await this.page.getByRole('button', { name: 'Try the demo' }).click();
-    const budgetPage = new BudgetPage(this.page);
-    await budgetPage.waitFor();
-    return budgetPage;
+    return this.openBudgetPage();
   }
 
   async clickOnConnectServer() {
@@ -68,10 +74,7 @@ export class ConfigurationPage {
 
   async createBudget() {
     await this.page.getByRole('button', { name: 'Create budget' }).click();
-
-    const budgetPage = new BudgetPage(this.page);
-    await budgetPage.waitFor();
-    return budgetPage;
+    return this.openBudgetPage();
   }
 
   async startFresh() {
@@ -119,6 +122,6 @@ export class ConfigurationPage {
     const fileChooser = await fileChooserPromise;
     await fileChooser.setFiles(file);
 
-    return new BudgetPage(this.page);
+    return this.openBudgetPage();
   }
 }

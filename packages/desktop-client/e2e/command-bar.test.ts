@@ -65,8 +65,9 @@ test.describe('Command bar', () => {
 
     // Navigate to schedule page
     await page.keyboard.press('ControlOrMeta+k');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown'); // Select second suggestion - Schedules
+    for (let presses = 0; presses < 4; presses++) {
+      await page.keyboard.press('ArrowDown');
+    } // Select fifth suggestion - Schedules
     await expect(page).toMatchThemeScreenshots();
 
     await page.keyboard.press('Enter');

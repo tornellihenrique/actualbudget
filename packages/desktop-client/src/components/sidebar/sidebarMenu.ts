@@ -1,5 +1,7 @@
 export const SIDEBAR_MENU_ITEM_IDS = [
+  'month',
   'budget',
+  'cards',
   'reports',
   'schedules',
   'payees',

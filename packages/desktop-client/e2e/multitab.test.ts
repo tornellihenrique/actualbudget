@@ -111,9 +111,7 @@ test.describe('Multiple tabs on one budget', () => {
 
     follower = await context.newPage();
     await follower.goto('/');
-    await expect(follower.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(follower).openBudgetPage();
   });
 
   test.afterEach(async () => {
@@ -201,9 +199,7 @@ test.describe('Refreshing a tab', () => {
     ).toBeHidden({
       timeout: 30_000,
     });
-    await expect(other.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(other).openBudgetPage();
     await context.close();
   });
 
@@ -223,9 +219,7 @@ test.describe('Refreshing a tab', () => {
     const opener = await context.newPage();
     await opener.goto('/');
     await opener.getByText('Test Budget').click({ timeout: 30_000 });
-    await expect(opener.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(opener).openBudgetPage();
     await closer.bringToFront();
     await hideAndShow(closer);
     await closer.reload();
@@ -235,9 +229,7 @@ test.describe('Refreshing a tab', () => {
     ).toBeHidden({
       timeout: 30_000,
     });
-    await expect(closer.getByTestId('budget-table')).toBeVisible({
-      timeout: 60_000,
-    });
+    await new ConfigurationPage(closer).openBudgetPage();
     await context.close();
   });
 });

@@ -282,6 +282,30 @@ export function FinancesApp() {
                     <Route path="/reports/*" element={<Reports />} />
 
                     <Route
+                      path="/month/:month?"
+                      element={
+                        <ErrorBoundary
+                          FallbackComponent={FeatureErrorFallback}
+                          resetKeys={[location.pathname]}
+                        >
+                          <NarrowAlternate name="Month" />
+                        </ErrorBoundary>
+                      }
+                    />
+
+                    <Route
+                      path="/cards/:id?"
+                      element={
+                        <ErrorBoundary
+                          FallbackComponent={FeatureErrorFallback}
+                          resetKeys={[location.pathname]}
+                        >
+                          <NarrowAlternate name="Cards" />
+                        </ErrorBoundary>
+                      }
+                    />
+
+                    <Route
                       path="/budget"
                       element={
                         <ErrorBoundary
@@ -589,12 +613,14 @@ export function FinancesApp() {
                         }
                       />
                     )}
-                    {/* redirect all other traffic to the budget page */}
+                    {/* redirect all other traffic to the start page */}
                     <Route path="/*" element={<StartPageRedirect />} />
                   </Routes>
                 </View>
 
                 <Routes>
+                  <Route path="/month/:month?" element={<MobileNavTabs />} />
+                  <Route path="/cards/:id?" element={<MobileNavTabs />} />
                   <Route path="/budget" element={<MobileNavTabs />} />
                   <Route path="/accounts" element={<MobileNavTabs />} />
                   <Route path="/settings/*" element={<MobileNavTabs />} />
