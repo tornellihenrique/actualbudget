@@ -167,7 +167,7 @@ export function translateRuleStage(stage: string): string {
 // Per-field default ops, overriding the generic one a caller would otherwise
 // pick. Notes are always matched as a substring here, so they open on
 // `contains` rather than `is`.
-const DEFAULT_CONDITION_OPS = { notes: 'contains' };
+const DEFAULT_CONDITION_OPS: Record<string, string> = { notes: 'contains' };
 
 /**
  * The op a newly created condition or filter should start on, given the
