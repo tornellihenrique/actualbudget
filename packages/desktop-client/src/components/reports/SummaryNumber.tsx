@@ -31,6 +31,8 @@ type SummaryNumberProps = {
   // Render at this font size in pixels, shrinking only when the number would
   // not fit. Ignored when the size is matched.
   staticFontSize?: number;
+  // Show the minus of a negative number instead of leaving it to the color
+  isSigned?: boolean;
 };
 
 export function SummaryNumber({
@@ -40,6 +42,7 @@ export function SummaryNumber({
   loading = true,
   matchedFontSizeId,
   staticFontSize,
+  isSigned = false,
 }: SummaryNumberProps) {
   const { t } = useTranslation();
   const format = useFormat();
@@ -50,6 +53,9 @@ export function SummaryNumber({
       ? format(Math.abs(value), 'number')
       : format(Math.abs(Math.round(value)), 'financial');
 
+  if (isSigned && value < 0) {
+    displayAmount = `-${displayAmount}`;
+  }
   displayAmount += suffix;
 
   // The largest font size at which the number still fits its container

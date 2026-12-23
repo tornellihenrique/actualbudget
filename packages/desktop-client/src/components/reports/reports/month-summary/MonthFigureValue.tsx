@@ -59,7 +59,12 @@ export function MonthFigureValue({ month, metric }: MonthFigureValueProps) {
           minHeight: 0,
         }}
       >
-        <SummaryNumber value={value} contentType="sum" loading={false} />
+        <SummaryNumber
+          value={value}
+          contentType="sum"
+          loading={false}
+          isSigned={metric === 'projected-savings' || metric === 'saved-so-far'}
+        />
       </View>
       <Block
         style={{
