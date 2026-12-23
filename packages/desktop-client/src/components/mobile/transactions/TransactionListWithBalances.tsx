@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { SvgFilter } from '@actual-app/components/icons/v1';
@@ -37,6 +37,8 @@ type TransactionListWithBalancesProps = {
   balanceUncleared?:
     | Binding<'category', 'balanceUncleared'>
     | Binding<'account', 'balanceUncleared'>;
+  /** Shown in place of the balance. */
+  summary?: ReactNode;
   showRunningBalances?: boolean;
   runningBalances?: Map<TransactionEntity['id'], IntegerAmount>;
   searchPlaceholder: string;
@@ -57,6 +59,7 @@ export function TransactionListWithBalances({
   balance,
   balanceCleared,
   balanceUncleared,
+  summary,
   showRunningBalances,
   runningBalances,
   searchPlaceholder = 'Search...',
@@ -87,7 +90,9 @@ export function TransactionListWithBalances({
               justifyContent: 'space-evenly',
             }}
           >
-            {balanceCleared && balanceUncleared ? (
+            {summary && !isReconciling ? (
+              summary
+            ) : balanceCleared && balanceUncleared ? (
               <BalanceWithCleared
                 balance={balance}
                 balanceCleared={balanceCleared}

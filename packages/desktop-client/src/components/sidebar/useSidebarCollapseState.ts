@@ -7,6 +7,7 @@ type Side = 'on' | 'off';
 export type SidebarSectionKey =
   | 'onbudget'
   | 'offbudget'
+  | 'cards'
   | 'closed'
   | `group-${string}-${Side}`
   | `ungrouped-${Side}`;
@@ -43,6 +44,7 @@ export function useSidebarCollapseState({
   const allKeys: SidebarSectionKey[] = [
     'onbudget',
     'offbudget',
+    ...(tree.cards.accountCount > 0 ? (['cards'] as const) : []),
     ...tree.onBudget.buckets
       .filter(bucket => bucket.group != null)
       .map(bucket => bucketKey('on', bucket)),

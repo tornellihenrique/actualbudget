@@ -97,6 +97,16 @@ export function closedAccountBalance() {
   } satisfies Binding<'account', 'closed-accounts-balance'>;
 }
 
+export function accountsBalance(accountIds: AccountEntity['id'][]) {
+  return {
+    name: `accounts-balance-${[...accountIds].sort().join('-')}`,
+    query: q('transactions')
+      .filter({ account: { $oneof: accountIds } })
+      .options({ splits: 'none' })
+      .calculate({ $sum: '$amount' }),
+  } satisfies Binding<'account', `accounts-balance-${string}`>;
+}
+
 export function accountGroupBalance(
   groupId: AccountGroupEntity['id'],
   offbudget: boolean,

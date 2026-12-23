@@ -2,6 +2,12 @@ import type { CSSProperties } from '@actual-app/components/styles';
 import { theme } from '@actual-app/components/theme';
 import { radius } from '@actual-app/components/tokens';
 
+export const sectionTotalStyle: CSSProperties = {
+  fontSize: 12,
+  fontWeight: 600,
+  color: 'inherit',
+};
+
 export const sectionLabelStyle = {
   fontSize: 13,
   fontWeight: 600,

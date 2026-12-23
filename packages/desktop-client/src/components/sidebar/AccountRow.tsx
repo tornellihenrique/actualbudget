@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { TreeItem, TreeItemContent } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
@@ -34,9 +35,11 @@ import { treeKeys } from './treeKeys';
 type AccountRowProps = {
   account: AccountEntity;
   isClosed?: boolean;
+  /** Shown in place of the account's balance. */
+  amount?: ReactNode;
 };
 
-export function AccountRow({ account, isClosed }: AccountRowProps) {
+export function AccountRow({ account, isClosed, amount }: AccountRowProps) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const location = useLocation();
@@ -195,21 +198,23 @@ export function AccountRow({ account, isClosed }: AccountRowProps) {
               {statusLabel != null && (
                 <Text style={styles.visuallyHidden}>{statusLabel}</Text>
               )}
-              <SidebarBalance
-                binding={bindings.accountBalance(account.id)}
-                style={{
-                  fontSize: 12,
-                  color:
-                    isClosed ||
-                    isUpdated ||
-                    isActive ||
-                    isHovered ||
-                    isFocusVisible
-                      ? 'inherit'
-                      : theme.sidebarItemTextSubdued,
-                  marginLeft: spacing.xs,
-                }}
-              />
+              {amount ?? (
+                <SidebarBalance
+                  binding={bindings.accountBalance(account.id)}
+                  style={{
+                    fontSize: 12,
+                    color:
+                      isClosed ||
+                      isUpdated ||
+                      isActive ||
+                      isHovered ||
+                      isFocusVisible
+                        ? 'inherit'
+                        : theme.sidebarItemTextSubdued,
+                    marginLeft: spacing.xs,
+                  }}
+                />
+              )}
               <DragHandle />
             </View>
           </AccountHoverCard>

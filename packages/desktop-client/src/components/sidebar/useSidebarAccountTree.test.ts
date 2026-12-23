@@ -2,6 +2,7 @@ import { generateAccount } from '@actual-app/core/mocks';
 import type {
   AccountEntity,
   AccountGroupEntity,
+  CardSummary,
 } from '@actual-app/core/types/models';
 import { describe, expect, it } from 'vitest';
 
@@ -9,6 +10,7 @@ import {
   buildAccountSide,
   filterSidebarTree,
   getEffectiveGroupId,
+  splitCardAccounts,
 } from './useSidebarAccountTree';
 import type { SidebarAccountTree } from './useSidebarAccountTree';
 
@@ -88,6 +90,41 @@ describe('buildAccountSide', () => {
   });
 });
 
+describe('splitCardAccounts', () => {
+  it('sets the cards apart, except those kept in a live group', () => {
+    const groups = [makeGroup('g1', 'Shared')];
+    const checking = makeAccount('Checking');
+    const visa = makeAccount('Visa');
+    const dangling = makeAccount('Amex', { account_group_id: 'deleted' });
+    const grouped = makeAccount('Shared card', { account_group_id: 'g1' });
+    const cards = [visa, dangling, grouped].map(
+      ({ id, name }) =>
+        ({
+          accountId: id,
+          name,
+          brand: null,
+          level: null,
+          settings: {},
+          creditLimit: null,
+          owed: 0,
+          availableLimit: null,
+          closingDay: 1,
+          dueDay: 10,
+          bills: [],
+          plans: [],
+          unmatchedPayments: [],
+        }) satisfies CardSummary,
+    );
+
+    expect(
+      splitCardAccounts([checking, visa, dangling, grouped], groups, cards),
+    ).toEqual({
+      cardAccounts: [visa, dangling],
+      moneyAccounts: [checking, grouped],
+    });
+  });
+});
+
 describe('filterSidebarTree', () => {
   const groups = [makeGroup('g1', 'Savings')];
   const tree: SidebarAccountTree = {
@@ -99,6 +136,7 @@ describe('filterSidebarTree', () => {
       groups,
     ),
     offBudget: buildAccountSide([makeAccount('House')], groups),
+    cards: buildAccountSide([makeAccount('Visa')], []),
     closed: [makeAccount('Old Checking', { closed: 1 })],
   };
 

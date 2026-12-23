@@ -182,6 +182,7 @@ type BalancesProps = {
   account?: AccountEntity;
   isFiltered: boolean;
   filteredAmount?: number | null;
+  isTotalHidden?: boolean;
 };
 
 export function Balances({
@@ -191,6 +192,7 @@ export function Balances({
   account,
   isFiltered,
   filteredAmount,
+  isTotalHidden = false,
 }: BalancesProps) {
   const selectedItems = useSelectedItems();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -215,6 +217,7 @@ export function Balances({
         style={{
           paddingTop: 1,
           paddingBottom: 1,
+          ...(isTotalHidden && { display: 'none' }),
         }}
       >
         <CellValue

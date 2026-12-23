@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Tree } from 'react-aria-components';
 import type { Key } from 'react-aria-components';
 
+import type { AccountEntity } from '@actual-app/core/types/models';
 import { css } from '@emotion/css';
 
 import { AccountGroupHeader } from './AccountGroupHeader';
@@ -19,6 +21,7 @@ type AccountTreeProps = {
   isDragDisabled: boolean;
   isBucketOpen?: (bucket: GroupBucket) => boolean;
   onToggleBucket?: (bucket: GroupBucket) => void;
+  renderAmount?: (account: AccountEntity) => ReactNode;
 };
 
 export function AccountTree({
@@ -28,6 +31,7 @@ export function AccountTree({
   isDragDisabled,
   isBucketOpen,
   onToggleBucket,
+  renderAmount,
 }: AccountTreeProps) {
   const { dragAndDropHooks, isGroupDropZoneActive, isDraggingGroup } =
     useAccountTreeDragAndDrop({ side, buckets, isDisabled: isDragDisabled });
@@ -69,6 +73,7 @@ export function AccountTree({
                 key={treeKeys.account(account.id)}
                 account={account}
                 isClosed={side === 'closed'}
+                amount={renderAmount?.(account)}
               />
             ))
           ) : (

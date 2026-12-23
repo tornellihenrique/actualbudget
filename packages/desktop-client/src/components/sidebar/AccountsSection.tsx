@@ -11,7 +11,11 @@ import * as bindings from '#spreadsheet/bindings';
 import { AccountSearchField } from './AccountSearchField';
 import { AccountsHeaderRow } from './AccountsHeaderRow';
 import { ClosedSection } from './ClosedSection';
+import { CreditCardsGroup } from './CreditCardsGroup';
+import { getMoneyBalances } from './moneyBalances';
+import { SidebarBalance } from './SidebarBalance';
 import { SideGroup } from './SideGroup';
+import { sectionTotalStyle } from './styles';
 import {
   filterSidebarTree,
   useSidebarAccountTree,
@@ -37,6 +41,7 @@ export function AccountsSection() {
   };
 
   const visibleTree = filterSidebarTree(tree, trimmedQuery);
+  const balances = getMoneyBalances(tree);
 
   return (
     <>
@@ -64,6 +69,7 @@ export function AccountsSection() {
       >
         <View style={{ flexShrink: 0 }}>
           <AccountsHeaderRow
+            totalBinding={balances.all}
             allOpen={collapse.allOpen}
             onToggleAll={collapse.toggleAll}
             isToggleAllDisabled={isSearching}
@@ -83,8 +89,14 @@ export function AccountsSection() {
               side="on"
               isDragDisabled={isSearching}
               sideData={visibleTree.onBudget}
-              totalBinding={bindings.onBudgetAccountBalance()}
-              balanceTestId="sidebar-on-budget-balance"
+              to="/accounts/onbudget"
+              total={
+                <SidebarBalance
+                  binding={balances.onBudget}
+                  testId="sidebar-on-budget-balance"
+                  style={sectionTotalStyle}
+                />
+              }
               isOpen={collapse.isOpen('onbudget')}
               onToggle={() => collapse.toggle('onbudget')}
               isBucketOpen={bucket => collapse.isOpen(bucketKey('on', bucket))}
@@ -93,14 +105,27 @@ export function AccountsSection() {
               }
             />
           )}
+          {tree.cards.accountCount > 0 && (
+            <CreditCardsGroup
+              sideData={visibleTree.cards}
+              isOpen={collapse.isOpen('cards')}
+              onToggle={() => collapse.toggle('cards')}
+            />
+          )}
           {tree.offBudget.buckets.length > 0 && (
             <SideGroup
               label={t('Off budget')}
               side="off"
               isDragDisabled={isSearching}
               sideData={visibleTree.offBudget}
-              totalBinding={bindings.offBudgetAccountBalance()}
-              balanceTestId="sidebar-off-budget-balance"
+              to="/accounts/offbudget"
+              total={
+                <SidebarBalance
+                  binding={bindings.offBudgetAccountBalance()}
+                  testId="sidebar-off-budget-balance"
+                  style={sectionTotalStyle}
+                />
+              }
               isOpen={collapse.isOpen('offbudget')}
               onToggle={() => collapse.toggle('offbudget')}
               isBucketOpen={bucket => collapse.isOpen(bucketKey('off', bucket))}

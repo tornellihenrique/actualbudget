@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@actual-app/components/button';
@@ -5,15 +6,14 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { radius, spacing } from '@actual-app/components/tokens';
 import { View } from '@actual-app/components/view';
+import type { AccountEntity } from '@actual-app/core/types/models';
 import { css } from '@emotion/css';
 
 import { Link } from '#components/common/Link';
-import type { Binding } from '#spreadsheet';
 
 import { AccountTree } from './AccountTree';
 import { CollapseChevron } from './CollapseChevron';
 import { CountPill } from './CountPill';
-import { SidebarBalance } from './SidebarBalance';
 import { sectionLabelStyle } from './styles';
 import { SyncErrorRollup } from './SyncErrorRollup';
 import type { GroupBucket, SidebarAccountSide } from './useSidebarAccountTree';
@@ -22,24 +22,23 @@ type SideGroupProps = {
   label: string;
   side: 'on' | 'off';
   sideData: SidebarAccountSide;
-  totalBinding: Binding<
-    'account',
-    'onbudget-accounts-balance' | 'offbudget-accounts-balance'
-  >;
-  balanceTestId: string;
+  to: string;
+  total: ReactNode;
+  renderAmount?: (account: AccountEntity) => ReactNode;
   isOpen: boolean;
   onToggle: () => void;
   isDragDisabled: boolean;
-  isBucketOpen: (bucket: GroupBucket) => boolean;
-  onToggleBucket: (bucket: GroupBucket) => void;
+  isBucketOpen?: (bucket: GroupBucket) => boolean;
+  onToggleBucket?: (bucket: GroupBucket) => void;
 };
 
 export function SideGroup({
   label,
   side,
   sideData,
-  totalBinding,
-  balanceTestId,
+  to,
+  total,
+  renderAmount,
   isOpen,
   onToggle,
   isDragDisabled,
@@ -89,7 +88,7 @@ export function SideGroup({
         </Button>
         <Link
           variant="internal"
-          to={side === 'on' ? '/accounts/onbudget' : '/accounts/offbudget'}
+          to={to}
           isExactPathMatch
           style={{
             display: 'flex',
@@ -107,11 +106,7 @@ export function SideGroup({
           {!isOpen && <CountPill count={sideData.accountCount} />}
           <SyncErrorRollup count={sideData.failedCount} />
           <View style={{ flex: 1 }} />
-          <SidebarBalance
-            binding={totalBinding}
-            testId={balanceTestId}
-            style={{ fontSize: 12, fontWeight: 600, color: 'inherit' }}
-          />
+          {total}
         </Link>
       </View>
       {isOpen && (
@@ -122,6 +117,7 @@ export function SideGroup({
           isDragDisabled={isDragDisabled}
           isBucketOpen={isBucketOpen}
           onToggleBucket={onToggleBucket}
+          renderAmount={renderAmount}
         />
       )}
     </View>

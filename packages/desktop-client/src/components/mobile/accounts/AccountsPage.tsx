@@ -38,12 +38,17 @@ import { MOBILE_NAV_HEIGHT } from '#components/mobile/MobileNavTabs';
 import { PullToRefresh } from '#components/mobile/PullToRefresh';
 import { MobilePageHeader, Page } from '#components/Page';
 import { computeAccountMove } from '#components/sidebar/accountTreeMoves';
-import { buildAccountSide } from '#components/sidebar/useSidebarAccountTree';
+import { getMoneyBalance } from '#components/sidebar/moneyBalances';
+import {
+  buildAccountSide,
+  splitCardAccounts,
+} from '#components/sidebar/useSidebarAccountTree';
 import type { GroupBucket } from '#components/sidebar/useSidebarAccountTree';
 import { bucketKey } from '#components/sidebar/useSidebarCollapseState';
 import { CellValue, CellValueText } from '#components/spreadsheet/CellValue';
 import { useAccountGroups } from '#hooks/useAccountGroups';
 import { useAccounts } from '#hooks/useAccounts';
+import { useCards } from '#hooks/useCards';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { useNavigate } from '#hooks/useNavigate';
 import { useSyncedPref } from '#hooks/useSyncedPref';
@@ -51,6 +56,8 @@ import { pushModal, replaceModal } from '#modals/modalsSlice';
 import { useDispatch, useSelector } from '#redux';
 import type { Binding, SheetFields } from '#spreadsheet';
 import * as bindings from '#spreadsheet/bindings';
+
+import { CreditCardList } from './CreditCardList';
 
 const ROW_HEIGHT = 50;
 const SECTION_ROW_HEIGHT = 42;
@@ -405,7 +412,13 @@ function AllAccountList({
 
   const { data: groups = [] } = useAccountGroups();
   const groupIds = new Set(groups.map(group => group.id));
-  const onBudget = buildAccountSide(onBudgetAccounts, groups);
+  const { data: cards = [] } = useCards();
+  const { cardAccounts, moneyAccounts } = splitCardAccounts(
+    onBudgetAccounts,
+    groups,
+    cards,
+  );
+  const onBudget = buildAccountSide(moneyAccounts, groups);
   const offBudget = buildAccountSide(offBudgetAccounts, groups);
 
   const closedAccountsRef = useRef<HTMLDivElement | null>(null);
@@ -458,14 +471,22 @@ function AllAccountList({
             <AccountHeader
               id={ALL_ACCOUNTS_ID}
               name={t('All accounts')}
-              amount={getAllAccountsBalance()}
+              amount={getMoneyBalance(
+                getAllAccountsBalance(),
+                [...moneyAccounts, ...offBudgetAccounts],
+                cardAccounts,
+              )}
               isSummary
             />
-            {onBudgetAccounts.length > 0 && (
+            {moneyAccounts.length > 0 && (
               <AccountHeader
                 id="onbudget"
                 name={t('On budget')}
-                amount={getOnBudgetBalance()}
+                amount={getMoneyBalance(
+                  getOnBudgetBalance(),
+                  moneyAccounts,
+                  cardAccounts,
+                )}
               />
             )}
             <AccountSide
@@ -478,6 +499,13 @@ function AllAccountList({
               getAccountBalance={getAccountBalance}
               onOpenAccount={onOpenAccount}
             />
+            {cardAccounts.length > 0 && (
+              <CreditCardList
+                accounts={cardAccounts}
+                cards={cards}
+                onOpenAccount={onOpenAccount}
+              />
+            )}
             {offBudgetAccounts.length > 0 && (
               <AccountHeader
                 id="offbudget"

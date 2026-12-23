@@ -16,7 +16,12 @@ import { View } from '@actual-app/components/view';
 import { css } from '@emotion/css';
 import { Command } from 'cmdk';
 
+import {
+  getMoneyBalances,
+  getSideAccounts,
+} from '#components/sidebar/moneyBalances';
 import { getSidebarMenuItemPath } from '#components/sidebar/sidebarMenu';
+import { useSidebarAccountTree } from '#components/sidebar/useSidebarAccountTree';
 import { useSidebarMenuItemDetails } from '#components/sidebar/useSidebarMenuItemDetails';
 import { useAccounts } from '#hooks/useAccounts';
 import { useDashboardPages } from '#hooks/useDashboardPages';
@@ -26,12 +31,7 @@ import { useNavigate } from '#hooks/useNavigate';
 import { useReports } from '#hooks/useReports';
 import { useSidebarMenu } from '#hooks/useSidebarMenu';
 import type { Binding, SheetFields, SheetNames } from '#spreadsheet';
-import {
-  accountBalance,
-  allAccountBalance,
-  offBudgetAccountBalance,
-  onBudgetAccountBalance,
-} from '#spreadsheet/bindings';
+import { accountBalance, offBudgetAccountBalance } from '#spreadsheet/bindings';
 
 import { CellValue, CellValueText } from './spreadsheet/CellValue';
 import { useTour } from './tour/TourProvider';
@@ -101,6 +101,9 @@ export function CommandBar() {
 
   const { availableItems: menuItems } = useSidebarMenu();
   const menuItemDetails = useSidebarMenuItemDetails();
+  const accountTree = useSidebarAccountTree();
+  const balances = getMoneyBalances(accountTree);
+  const cardIds = new Set(getSideAccounts(accountTree.cards).map(a => a.id));
 
   const navigationItems = useMemo(
     () => [
@@ -116,15 +119,15 @@ export function CommandBar() {
         name: t('All Accounts'),
         path: '/accounts',
         content: (
-          <BalanceRow<'account', 'accounts-balance'>
+          <BalanceRow<'account', SheetFields<'account'>>
             label={t('All Accounts')}
-            binding={allAccountBalance()}
+            binding={balances.all}
           />
         ),
         Icon: SvgLibrary,
       },
     ],
-    [t, menuItems, menuItemDetails],
+    [t, menuItems, menuItemDetails, balances.all],
   );
 
   useEffect(() => {
@@ -181,9 +184,9 @@ export function CommandBar() {
           id: 'onbudget',
           name: t('On Budget'),
           content: (
-            <BalanceRow<'account', 'onbudget-accounts-balance'>
+            <BalanceRow<'account', SheetFields<'account'>>
               label={t('On Budget')}
-              binding={onBudgetAccountBalance()}
+              binding={balances.onBudget}
             />
           ),
           Icon: SvgLibrary,
@@ -201,7 +204,7 @@ export function CommandBar() {
         },
         ...accounts.map(account => ({
           ...account,
-          content: (
+          content: !cardIds.has(account.id) && (
             <BalanceRow<'account', 'balance'>
               label={account.name}
               binding={accountBalance(account.id)}

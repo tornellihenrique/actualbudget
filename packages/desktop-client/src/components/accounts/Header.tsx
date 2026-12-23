@@ -37,12 +37,14 @@ import { format as formatDate } from 'date-fns';
 
 import { isAccountFailedSync } from '#accounts/syncStatus';
 import { AnimatedRefresh } from '#components/AnimatedRefresh';
+import { CardAccountSummary } from '#components/cards/CardAccountSummary';
 import { Search } from '#components/common/Search';
 import { FilterButton } from '#components/filters/FiltersMenu';
 import { FiltersStack } from '#components/filters/FiltersStack';
 import type { SavedFilter } from '#components/filters/SavedFilterMenuButton';
 import { NotesButton } from '#components/NotesButton';
 import { SelectedTransactionsButton } from '#components/transactions/SelectedTransactionsButton';
+import { useCard } from '#hooks/useCards';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useLocale } from '#hooks/useLocale';
 import { useLocalPref } from '#hooks/useLocalPref';
@@ -185,6 +187,7 @@ export function AccountHeader({
 }: AccountHeaderProps) {
   const { t } = useTranslation();
 
+  const card = useCard(account?.id);
   const [reconcileOpen, setReconcileOpen] = useState(false);
   const searchInput = useRef<HTMLInputElement>(null);
   const reconcileRef = useRef(null);
@@ -312,9 +315,11 @@ export function AccountHeader({
               />
             </View>
 
+            {card && <CardAccountSummary card={card} />}
             <Balances
               balanceQuery={balanceQuery}
-              showExtraBalances={showExtraBalances}
+              isTotalHidden={card != null}
+              showExtraBalances={showExtraBalances && card == null}
               onToggleExtraBalances={onToggleExtraBalances}
               account={account}
               isFiltered={isFiltered}

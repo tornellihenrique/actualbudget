@@ -13,6 +13,7 @@ export type Spreadsheets = {
     'onbudget-accounts-balance': number;
     'offbudget-accounts-balance': number;
     'closed-accounts-balance': number;
+    [key: `accounts-balance-${string}`]: number;
     [key: `account-group-balance-${string}`]: number;
     balanceCleared: number;
     balanceUncleared: number;

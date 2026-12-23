@@ -8,6 +8,8 @@ import React, {
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
+import { spacing } from '@actual-app/components/tokens';
+import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
 import type { Query } from '@actual-app/core/shared/query';
 import { isPreviewId } from '@actual-app/core/shared/transactions';
@@ -23,10 +25,12 @@ import {
 } from '#accounts';
 import { markAccountRead } from '#accounts/accountsSlice';
 import * as reconciliation from '#accounts/reconciliation';
+import { CardAccountSummary } from '#components/cards/CardAccountSummary';
 import { ReconcilingBanner } from '#components/mobile/accounts/ReconcilingBanner';
 import { TransactionListWithBalances } from '#components/mobile/transactions/TransactionListWithBalances';
 import { useAccountPreviewTransactions } from '#hooks/useAccountPreviewTransactions';
 import { SchedulesProvider } from '#hooks/useCachedSchedules';
+import { useCard } from '#hooks/useCards';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useNavigate } from '#hooks/useNavigate';
 import { getSchedulesQuery } from '#hooks/useSchedules';
@@ -70,6 +74,7 @@ function TransactionListWithPreviews({
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  const card = useCard(account.id);
   const [showRunningBalances] = useSyncedPref(`show-balances-${account.id}`);
   const [hideReconciled] = useSyncedPref(`hide-reconciled-${account.id}`);
 
@@ -335,6 +340,13 @@ function TransactionListWithPreviews({
         balance={balanceBindings.balance}
         balanceCleared={balanceBindings.cleared}
         balanceUncleared={balanceBindings.uncleared}
+        summary={
+          card && (
+            <View style={{ flex: 1, paddingInline: spacing.md }}>
+              <CardAccountSummary card={card} />
+            </View>
+          )
+        }
         runningBalances={allBalances}
         showRunningBalances={shouldCalculateRunningBalances}
         isLoadingMore={isLoadingMoreTransactions}
