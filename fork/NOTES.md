@@ -68,6 +68,27 @@ the explicit unknown bucket) are explained in the notebook.
 - The MCP connector talks to the API. Its daily job (06:00 BRT) exports a
   backup and runs bank sync.
 
+## Month and cards
+
+- The month runs from its first to its last day and money is what is in the bank:
+  a card purchase leaves the bank when its bill is paid. `/month` is the start
+  page and answers with how much the month ends, in two versions: at the recent
+  pace (scheduled bills, card bills and the last months' spending per category)
+  and following the budget. The margin is what held in 8 of 10 past months.
+- A card's account balance holds every future installment, so it is never shown
+  as a balance. The bill (fatura) is, by the month it is due.
+- Closed bills use the total Pluggy reports. Open and future ones add up the
+  purchases and installments already on the card. Pluggy's figures are refreshed
+  by every bank sync, including the connector's daily one, and kept in the budget
+  (`card-reported-<account>`), so they are there offline.
+- Closing and due days are learned from the reported bills. When one is wrong,
+  the gear on `/cards` sets it by hand, and the limit too.
+- An account that used to bring something every few days and went quiet shows a
+  notice: the bank connection has probably expired. Until it is renewed the month
+  is missing purchases and payments.
+- A payment on a card with no withdrawal from a bank account is listed as
+  unmatched rather than counted as income.
+
 ## Reports
 
 - Dashboard "Este mês" (the first page): the `bills-card` and
@@ -82,12 +103,8 @@ the explicit unknown bucket) are explained in the notebook.
   neighbouring occurrences; an unpaid occurrence before `next_date` counts as
   skipped and is hidden. Statuses reuse `getStatus` from
   `loot-core/src/shared/schedules.ts`, so they agree with the Schedules page.
-- A schedule whose payee is a transfer to a Pluggy-synced credit card (a card
-  bill) uses the card's closed bill (fatura) from Pluggy instead of the
-  estimate: the bill due this month, otherwise the next unpaid one, shown with
-  its due date. Pluggy only lists a bill once the card closes it; until then,
-  or offline, the card falls back to the estimate. The connector's
-  `get_card_bills` reads the same bills.
+- A schedule whose payee is a transfer to a card (a card bill) is left out of the
+  list: the card's own bill takes its place, from the same data as `/cards`.
 - `month-figure-card` shows one headline number (projected income, expenses or
   savings, or income received, spent or saved so far), picked from the card's
   context menu. It shares `monthSummary.ts` with the month summary, so
@@ -117,8 +134,10 @@ the explicit unknown bucket) are explained in the notebook.
 - The tracking Balance Forecast adds the current month's whole budget on top
   of a balance that already contains this month's actuals, so mid-month it
   runs high (`server/forecast/forecast-tracking-budget.ts`).
-- Actual re-dates Pluggy card installments: PGZ installments show every two
-  months through 2028 while the feed has them monthly through 2027-04.
+- Installments synced before the fix of 2026-12-23 keep the wrong dates in the
+  budget: Inter's show every two months through 2028. The bills already place
+  them right, from the original date in the bank data; the register doesn't until
+  the rows are corrected.
 
 ## History
 
@@ -135,3 +154,6 @@ the explicit unknown bucket) are explained in the notebook.
   "Este mês" and "Tendências" built; PR #1 merged and deployed: `bills-card`,
   `month-summary-card`, MCP `get_budget`/`manage_budget`, fixes to
   `move_category`/`set_hidden` and `replace_section`.
+- 2026-12-23: synced onto `v26.12.0`, moved development to Windows, and added the
+  month and cards pages on top of a card billing model in the core. Until then a
+  card was only an account with a large negative balance.

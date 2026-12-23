@@ -172,12 +172,12 @@ version beside an unstamped client one; the client bakes its value in at build
 time, while the server resolves it at start. The build log prints
 `Client build metadata: …`, which says which of the two happened.
 
-Locally there is no Dockerfile to map one name to the other, so set both. The
-client name carries Vite's `REACT_APP_` prefix, without which Vite ignores it:
+Locally there is no Dockerfile to map one name to the other, so set both.
+`COMMIT_REF` is upstream's name for the client's half:
 
 ```bash
 ACTUAL_BUILD_METADATA=$(git rev-parse --short HEAD) \
-REACT_APP_BUILD_METADATA=$(git rev-parse --short HEAD) \
+COMMIT_REF=$(git rev-parse --short HEAD) \
   yarn start:server-dev
 ```
 
@@ -204,9 +204,15 @@ git push origin deploy
 git checkout personal
 ```
 
-If step 2 refuses to fast-forward, `deploy` has commits `personal` doesn't. Don't
-force-push past it — find out what landed there and replay it onto `personal`
-first, then fast-forward.
+After a rebase (§1) neither push is a fast-forward, because the patches have new
+SHAs. Push the `pre-sync-<date>` tags first, then both branches with
+`--force-with-lease`; this is the only time `personal` is force-pushed. Deploy
+both services from the same commit: a sync can bring database migrations, and
+the connector has to know them.
+
+Otherwise, if step 2 refuses to fast-forward, `deploy` has commits `personal`
+doesn't. Don't force-push past it — find out what landed there and replay it onto
+`personal` first, then fast-forward.
 
 Push `personal` too so the patch set is backed up:
 
@@ -237,7 +243,11 @@ git push --force-with-lease origin deploy
 ```
 
 Force-pushing `deploy` is acceptable because nothing branches from it. Never
-force-push `personal` or `master`.
+force-push `master`, and `personal` only after a rebase.
+
+A build older than a database migration can't open a budget that already ran
+it, so check for new files in `packages/loot-core/migrations/` before rolling
+back past a sync. If there are any, restore a backup (§4) as well.
 
 ---
 
@@ -360,3 +370,21 @@ build never typechecks, so deploys are unaffected.
 Test writes against a throwaway sync server rather than production: start
 `packages/sync-server/build/app.js` with a temporary `ACTUAL_DATA_DIR`, bootstrap
 it, import a backup zip with the API, and upload it.
+
+---
+
+## 5. Developing on Windows
+
+The checkout works on Windows without WSL. What is different:
+
+- Use the Node version in `.nvmrc`. `better-sqlite3` crashes the test workers on
+  others.
+- `jq` has to be on `PATH`, or the agent hooks fail.
+- `bin/package-browser` needs a POSIX shell. Without one, build the client with
+  `yarn lage build:browser --to=@actual-app/web` (this skips the translations).
+- These tests fail on a clean upstream checkout too, because Windows needs a
+  privilege to create symlinks and doesn't let go of open files:
+  `atomic-write.test.ts` in `loot-core` and `sync-server`, and part of
+  `loot-core/src/server/main.test.ts`.
+- Tests rewrite some `.snap` files with CRLF. `git diff --ignore-cr-at-eol`
+  shows whether anything else changed; if not, restore them.
