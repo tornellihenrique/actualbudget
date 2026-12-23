@@ -11,6 +11,10 @@ import {
 import { isValidFileId } from '#util/paths';
 import { validateBankSyncSession } from '#util/validate-budget-session';
 
+import {
+  getTransactionDateCorrected,
+  hasDatedInstallments,
+} from './installment-dates';
 import { pluggyaiService } from './pluggyai-service';
 
 // The service marks the transactions of Pluggy's sandbox account.
@@ -245,11 +249,11 @@ bankSync.post(
       const booked = [];
       const pending = [];
 
-      for (const trans of Object.values<unknown>(transactions)) {
-        if (!isTransaction(trans)) {
-          continue;
-        }
+      const accountTransactions =
+        Object.values<unknown>(transactions).filter(isTransaction);
+      const datedInstallments = hasDatedInstallments(accountTransactions);
 
+      for (const trans of accountTransactions) {
         const transactionDate = trans.date;
 
         if (transactionDate < startDate && !trans.sandbox) {
@@ -269,7 +273,7 @@ bankSync.post(
 
         const newTrans = {
           booked: !(trans.status === 'PENDING'),
-          date: getDate(getTransactionDateCorrected(trans)),
+          date: getDate(getTransactionDateCorrected(trans, datedInstallments)),
           payeeName: getPayeeName(trans),
           notes: trans.descriptionRaw || trans.description,
           transactionAmount: {
@@ -389,7 +393,7 @@ bankSync.post(
       }
 
       if (account.type !== 'CREDIT') {
-        res.send({ status: 'ok', data: { bills: [] } });
+        res.send({ status: 'ok', data: { bills: [], card: null } });
         return;
       }
 
@@ -403,6 +407,7 @@ bankSync.post(
         .map(bill => ({
           id: bill.id,
           dueDate: getDate(new Date(bill.dueDate)),
+          closingDate: getOptionalDate(bill.billClosingDate),
           totalAmount: bill.totalAmount,
           minimumPaymentAmount: bill.minimumPaymentAmount ?? null,
           paidAmount: (bill.payments ?? []).reduce(
@@ -412,7 +417,17 @@ bankSync.post(
         }))
         .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
-      res.send({ status: 'ok', data: { bills } });
+      const credit = account.creditData;
+      const card = {
+        brand: credit?.brand ?? null,
+        level: credit?.level ?? null,
+        creditLimit: credit?.creditLimit ?? null,
+        availableLimit: credit?.availableCreditLimit ?? null,
+        closingDate: getOptionalDate(credit?.balanceCloseDate),
+        dueDate: getOptionalDate(credit?.balanceDueDate),
+      };
+
+      res.send({ status: 'ok', data: { bills, card } });
     } catch (error) {
       res.send({
         status: 'ok',
@@ -426,6 +441,10 @@ bankSync.post(
 
 function getDate(date: Date) {
   return date.toISOString().split('T')[0];
+}
+
+function getOptionalDate(date: Date | string | null | undefined) {
+  return date ? getDate(new Date(date)) : null;
 }
 
 // The Pluggy SDK rejects with the response body of a failed request, which is
@@ -484,28 +503,4 @@ function getPayeeName(trans: Transaction) {
   }
 
   return '';
-}
-
-//useful to avoid add month to day 31, which would result in day 01 skipping to the next month
-function addMonthsClamped(date: Date, months: number) {
-  const result = new Date(date);
-  const day = result.getUTCDate();
-  result.setUTCDate(1);
-  result.setUTCMonth(result.getUTCMonth() + months);
-  const lastDay = new Date(
-    Date.UTC(result.getUTCFullYear(), result.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  result.setUTCDate(Math.min(day, lastDay));
-  return result;
-}
-
-function getTransactionDateCorrected(trans: Transaction) {
-  if (trans.creditCardMetadata?.installmentNumber != null) {
-    return addMonthsClamped(
-      trans.creditCardMetadata.purchaseDate || trans.date,
-      trans.creditCardMetadata.installmentNumber - 1,
-    );
-  }
-
-  return trans.date;
 }
