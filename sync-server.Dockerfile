@@ -47,9 +47,9 @@ RUN git -c init.defaultBranch=master init -q \
 # directly, as below. Empty when the deploy didn't originate from a git trigger.
 ARG ACTUAL_BUILD_METADATA
 ARG RAILWAY_GIT_COMMIT_SHA
-ENV REACT_APP_BUILD_METADATA=${ACTUAL_BUILD_METADATA:-$RAILWAY_GIT_COMMIT_SHA}
+ENV COMMIT_REF=${ACTUAL_BUILD_METADATA:-$RAILWAY_GIT_COMMIT_SHA}
 
-RUN echo "Client build metadata: ${REACT_APP_BUILD_METADATA:-(none)}"
+RUN echo "Client build metadata: ${COMMIT_REF:-(none)}"
 
 RUN yarn build:server
 
