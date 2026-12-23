@@ -1,18 +1,12 @@
-import type { RecurConfig } from '@actual-app/core/types/models';
-import { describe, expect, it } from 'vitest';
+import type { OutlookBill, RecurConfig } from '#types/models';
 
 import {
   getBillTotals,
-  getCardAccountsBySchedule,
+  getCardBillOccurrences,
   getMonthBillOccurrences,
   getOccurrenceDates,
-  pickCardBill,
-} from './billOccurrences';
-import type {
-  BillSchedule,
-  BillTransaction,
-  CardBill,
-} from './billOccurrences';
+} from './bill-occurrences';
+import type { BillSchedule, BillTransaction } from './bill-occurrences';
 
 const CHECKING = 'checking';
 const CARD = 'card';
@@ -245,92 +239,72 @@ describe('getMonthBillOccurrences', () => {
   });
 });
 
-describe('getCardAccountsBySchedule', () => {
-  it('finds schedules that pay a Pluggy-synced card by transfer', () => {
-    const result = getCardAccountsBySchedule(
-      [
-        makeSchedule({ id: 'itau' }),
-        makeSchedule({ id: 'manual' }),
-        makeSchedule({ id: 'rent' }),
-      ],
-      [
-        { id: 'itau-payee', transfer_acct: CARD },
-        { id: 'manual-payee', transfer_acct: 'manual-card' },
-        { id: 'rent-payee' },
-      ],
-      [
-        { id: CARD, closed: 0, account_sync_source: 'pluggyai' },
-        { id: 'manual-card', closed: 0, account_sync_source: null },
-      ],
+describe('getCardBillOccurrences', () => {
+  const cards = [{ accountId: CARD, name: 'Inter' }];
+  function makeBill(bill: Partial<OutlookBill>): OutlookBill {
+    return {
+      accountId: CARD,
+      month: '2016-12',
+      status: 'closed',
+      dueDate: '2016-12-13',
+      known: 1000,
+      paid: 0,
+      projected: 1000,
+      planned: 1000,
+      ...bill,
+    };
+  }
+
+  it.each([
+    ['paid', 'paid', false],
+    ['overdue', 'missed', false],
+    ['closed', 'upcoming', false],
+    ['open', 'scheduled', true],
+  ] as const)('shows a card bill that is %s as %s', (from, to, isEstimate) => {
+    expect(
+      getCardBillOccurrences([makeBill({ status: from })], cards, '2016-12-10'),
+    ).toMatchObject([
+      {
+        name: 'Inter',
+        cardAccountId: CARD,
+        date: '2016-12-13',
+        amount: -1000,
+        status: to,
+        isEstimate,
+      },
+    ]);
+  });
+
+  it('is due on its due date', () => {
+    const [bill] = getCardBillOccurrences([makeBill({})], cards, '2016-12-13');
+
+    expect(bill.status).toBe('due');
+  });
+
+  it('counts only what is left of a bill paid in part', () => {
+    const [bill] = getCardBillOccurrences(
+      [makeBill({ status: 'overdue', paid: 900 })],
+      cards,
+      '2016-12-20',
     );
 
-    expect([...result]).toEqual([['itau', CARD]]);
-  });
-});
-
-describe('pickCardBill', () => {
-  const bills: CardBill[] = [
-    { dueDate: '2016-11-13', totalAmount: 210000, paidAmount: 210000 },
-    { dueDate: '2016-12-13', totalAmount: 249448, paidAmount: 0 },
-  ];
-
-  it('picks the bill due in the month', () => {
-    expect(pickCardBill(bills, '2016-12')?.totalAmount).toBe(249448);
+    expect(bill.amount).toBe(-100);
   });
 
-  it('falls back to the next unpaid bill', () => {
-    expect(pickCardBill(bills.slice(1), '2016-11')?.dueDate).toBe('2016-12-13');
-    expect(pickCardBill(bills.slice(0, 1), '2016-12')).toBeUndefined();
-  });
-});
+  it('counts only what was paid of a bill that rolled over', () => {
+    const [bill] = getCardBillOccurrences(
+      [makeBill({ status: 'rolled-over', paid: 900 })],
+      cards,
+      '2016-12-20',
+    );
 
-describe('getMonthBillOccurrences with card bills', () => {
-  const schedule = makeSchedule({
-    id: 'itau',
-    name: 'Itaú card',
-    start: '2016-01-12',
-    nextDate: '2016-12-12',
-    amount: { num1: -800000, num2: -50000 },
-    amountOp: 'isbetween',
-  });
-  const transactions = [
-    makeTransaction('itau', '2016-10-12', -300000),
-    makeTransaction('itau', '2016-11-12', -100000),
-  ];
-
-  it('expects the bill total instead of an estimate and shows its due date', () => {
-    const [occurrence] = getMonthBillOccurrences({
-      schedules: [schedule],
-      transactions,
-      month: '2016-12',
-      upcomingLength: '7',
-      cardBillsBySchedule: new Map([
-        [
-          'itau',
-          [{ dueDate: '2016-12-13', totalAmount: 249448, paidAmount: 0 }],
-        ],
-      ]),
-    });
-
-    expect(occurrence).toMatchObject({
-      date: '2016-12-12',
-      billDueDate: '2016-12-13',
-      amount: -249448,
-      isEstimate: false,
-    });
+    expect(bill).toMatchObject({ amount: -900, status: 'paid' });
   });
 
-  it('keeps the estimate when no bill is known', () => {
-    const [occurrence] = getMonthBillOccurrences({
-      schedules: [schedule],
-      transactions,
-      month: '2016-12',
-      upcomingLength: '7',
-      cardBillsBySchedule: new Map([['itau', []]]),
-    });
-
-    expect(occurrence).toMatchObject({ amount: -200000, isEstimate: true });
-    expect(occurrence.billDueDate).toBeUndefined();
+  it('leaves out bills with nothing on them', () => {
+    expect(
+      getCardBillOccurrences([makeBill({ projected: 0 })], cards, '2016-12-10'),
+    ).toEqual([]);
   });
 });
 

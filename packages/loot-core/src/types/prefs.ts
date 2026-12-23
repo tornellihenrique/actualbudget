@@ -63,6 +63,8 @@ export type SyncedPrefs = Partial<
     | `qif-swap-payee-memo-${string}`
     | `camt-swap-payee-memo-${string}`
     | `flip-amount-${string}-${'csv' | 'qif'}`
+    | `card-reported-${string}`
+    | `card-settings-${string}`
     | `flags.${FeatureFlag}`
     | `learn-categories`
     | `show-hidden-tags`,

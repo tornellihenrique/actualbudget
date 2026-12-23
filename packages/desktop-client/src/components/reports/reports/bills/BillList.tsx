@@ -6,17 +6,15 @@ import { styles } from '@actual-app/components/styles';
 import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
+import type { BillOccurrence } from '@actual-app/core/shared/bill-occurrences';
 import * as monthUtils from '@actual-app/core/shared/months';
 import { titleFirst } from '@actual-app/core/shared/util';
 
-import { FinancialText } from '#components/FinancialText';
-import { PrivacyFilter } from '#components/PrivacyFilter';
+import { Amount } from '#components/Amount';
+import { Link } from '#components/common/Link';
 import { getStatusProps } from '#components/schedules/StatusBadge';
-import { useFormat } from '#hooks/useFormat';
 import { useLocale } from '#hooks/useLocale';
 import { getStatusLabel } from '#util/schedule';
-
-import type { BillOccurrence } from './billOccurrences';
 
 type BillListProps = {
   occurrences: BillOccurrence[];
@@ -46,7 +44,6 @@ type BillRowProps = {
 
 function BillRow({ occurrence }: BillRowProps) {
   const { t } = useTranslation();
-  const format = useFormat();
   const locale = useLocale();
   const { isNarrowWidth } = useResponsive();
   const { color, Icon } = getStatusProps(occurrence.status);
@@ -65,6 +62,7 @@ function BillRow({ occurrence }: BillRowProps) {
   return (
     <View
       style={{
+        flexShrink: 0,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
@@ -92,14 +90,20 @@ function BillRow({ occurrence }: BillRowProps) {
         )}
       </View>
       <Text style={{ flex: 1, minWidth: 0, ...styles.lineClamp(1) }}>
-        {occurrence.name}
+        {occurrence.cardAccountId ? (
+          <Link
+            variant="internal"
+            to={`/cards/${occurrence.cardAccountId}`}
+            style={{ fontSize: 'inherit', color: 'inherit' }}
+          >
+            {t('{{card}} bill', { card: occurrence.name })}
+          </Link>
+        ) : (
+          occurrence.name
+        )}
       </Text>
       <Text style={{ ...styles.smallText, color: theme.pageTextSubdued }}>
-        {monthUtils.format(
-          occurrence.billDueDate ?? occurrence.date,
-          'd MMM',
-          locale,
-        )}
+        {monthUtils.format(occurrence.date, 'd MMM', locale)}
       </Text>
       <Block
         style={{
@@ -108,12 +112,11 @@ function BillRow({ occurrence }: BillRowProps) {
           color: occurrence.isIncome ? theme.reportsNumberPositive : undefined,
         }}
       >
-        <PrivacyFilter>
-          <FinancialText>
-            {(occurrence.isEstimate ? '~' : '') +
-              format(Math.abs(occurrence.amount), 'financial')}
-          </FinancialText>
-        </PrivacyFilter>
+        <Amount
+          value={Math.abs(occurrence.amount)}
+          isEstimate={occurrence.isEstimate}
+          isRounded={occurrence.isEstimate}
+        />
       </Block>
     </View>
   );

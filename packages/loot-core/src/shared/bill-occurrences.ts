@@ -1,17 +1,19 @@
-import * as monthUtils from '@actual-app/core/shared/months';
-import {
-  extractScheduleConds,
-  getNextDate,
-  getScheduledAmount,
-  getStatus,
-} from '@actual-app/core/shared/schedules';
-import type { ScheduleStatusType } from '@actual-app/core/shared/schedules';
 import type {
-  AccountEntity,
-  PayeeEntity,
+  CardBillStatus,
+  CardSummary,
+  OutlookBill,
   ScheduleEntity,
   TransactionEntity,
-} from '@actual-app/core/types/models';
+} from '#types/models';
+
+import * as monthUtils from './months';
+import {
+  extractScheduleConds,
+  getOccurrencesBetween,
+  getScheduledAmount,
+  getStatus,
+} from './schedules';
+import type { ScheduleStatusType } from './schedules';
 
 export type BillStatus = Exclude<ScheduleStatusType, 'completed'>;
 
@@ -37,22 +39,15 @@ export type BillTransaction = Pick<
 
 export type BillOccurrence = {
   id: string;
-  scheduleId: string;
+  /** Null for a card bill, which has `cardAccountId` instead. */
+  scheduleId: string | null;
+  cardAccountId: string | null;
   name: string;
   date: string;
-  /** Due date of the card bill this occurrence pays, when it pays one. */
-  billDueDate?: string;
   amount: number;
   isIncome: boolean;
   isEstimate: boolean;
   status: BillStatus;
-};
-
-/** A closed credit card bill (fatura), amounts in cents. */
-export type CardBill = {
-  dueDate: string;
-  totalAmount: number;
-  paidAmount: number;
 };
 
 export type BillTotals = {
@@ -71,7 +66,6 @@ type DateRange = {
 const NEIGHBOR_LOOKAROUND_DAYS = 62;
 const FALLBACK_HALF_WINDOW_DAYS = 15;
 const ESTIMATE_SAMPLE_SIZE = 3;
-const MAX_OCCURRENCES = 500;
 
 const STATUS_ORDER: Record<BillStatus, number> = {
   missed: 0,
@@ -103,24 +97,11 @@ export function getOccurrenceDates(
     return [];
   }
 
-  const dates: string[] = [];
-  let cursor = start;
-
-  for (let i = 0; i < MAX_OCCURRENCES; i++) {
-    const rawDate = getNextDate(dateCond, monthUtils.parseDate(cursor), true);
-    if (rawDate == null || rawDate < cursor || rawDate > end) {
-      break;
-    }
-
-    const date =
-      getNextDate(dateCond, monthUtils.parseDate(rawDate)) ?? rawDate;
-    if (!dates.includes(date)) {
-      dates.push(date);
-    }
-    cursor = monthUtils.addDays(rawDate, 1);
-  }
-
-  return dates;
+  return [
+    ...new Set(
+      getOccurrencesBetween(dateCond, start, monthUtils.addDays(end, 1)),
+    ),
+  ].sort();
 }
 
 function midpoint(from: string, to: string): string {
@@ -168,74 +149,16 @@ function estimateAmount(
   return { amount: Math.round(total / recent.length), isEstimate: true };
 }
 
-/**
- * Schedules whose payee is a transfer to a credit card synced through Pluggy,
- * mapped to that card's account id.
- */
-export function getCardAccountsBySchedule(
-  schedules: readonly Pick<BillSchedule, 'id' | '_payee'>[],
-  payees: readonly Pick<PayeeEntity, 'id' | 'transfer_acct'>[],
-  accounts: readonly Pick<
-    AccountEntity,
-    'id' | 'closed' | 'account_sync_source'
-  >[],
-): Map<string, string> {
-  const pluggyAccounts = new Set(
-    accounts
-      .filter(
-        account =>
-          !account.closed && account.account_sync_source === 'pluggyai',
-      )
-      .map(account => account.id),
-  );
-  const transferAccounts = new Map(
-    payees.map(payee => [payee.id, payee.transfer_acct]),
-  );
-
-  const result = new Map<string, string>();
-  for (const schedule of schedules) {
-    const account = schedule._payee
-      ? transferAccounts.get(schedule._payee)
-      : undefined;
-    if (account && pluggyAccounts.has(account)) {
-      result.set(schedule.id, account);
-    }
-  }
-  return result;
-}
-
-/**
- * The bill a payment this month settles: the one due this month, otherwise
- * the next one still unpaid. Bills are expected oldest due date first.
- */
-export function pickCardBill(
-  bills: readonly CardBill[],
-  month: string,
-): CardBill | undefined {
-  const monthStart = monthUtils.firstDayOfMonth(month);
-  const monthEnd = monthUtils.lastDayOfMonth(month);
-  return (
-    bills.find(
-      bill => bill.dueDate >= monthStart && bill.dueDate <= monthEnd,
-    ) ??
-    bills.find(
-      bill => bill.dueDate >= monthStart && bill.paidAmount < bill.totalAmount,
-    )
-  );
-}
-
 function getScheduleOccurrences({
   schedule,
   transactions,
   month,
   upcomingLength,
-  cardBills,
 }: {
   schedule: BillSchedule;
   transactions: BillTransaction[];
   month: string;
   upcomingLength: string;
-  cardBills?: readonly CardBill[];
 }): BillOccurrence[] {
   const monthStart = monthUtils.firstDayOfMonth(month);
   const monthEnd = monthUtils.lastDayOfMonth(month);
@@ -276,14 +199,7 @@ function getScheduleOccurrences({
       return [];
     }
 
-    const estimate = estimateAmount(schedule, ownTransactions, window.start);
-    const bill = cardBills ? pickCardBill(cardBills, month) : undefined;
-    const expected = bill
-      ? {
-          amount: (Math.sign(estimate.amount) || -1) * bill.totalAmount,
-          isEstimate: false,
-        }
-      : estimate;
+    const expected = estimateAmount(schedule, ownTransactions, window.start);
     const amount = isPaid
       ? matched.reduce((sum, transaction) => sum + transaction.amount, 0)
       : expected.amount;
@@ -292,9 +208,9 @@ function getScheduleOccurrences({
       {
         id: `${schedule.id}-${date}`,
         scheduleId: schedule.id,
+        cardAccountId: null,
         name: schedule.name ?? '',
         date,
-        ...(bill ? { billDueDate: bill.dueDate } : {}),
         amount,
         isIncome: expected.amount > 0,
         isEstimate: !isPaid && expected.isEstimate,
@@ -309,14 +225,11 @@ export function getMonthBillOccurrences({
   transactions,
   month,
   upcomingLength,
-  cardBillsBySchedule,
 }: {
   schedules: readonly BillSchedule[];
   transactions: readonly BillTransaction[];
   month: string;
   upcomingLength: string;
-  /** Card bills for schedules that pay a credit card, keyed by schedule id. */
-  cardBillsBySchedule?: ReadonlyMap<string, readonly CardBill[]>;
 }): BillOccurrence[] {
   const transactionsBySchedule = new Map<string, BillTransaction[]>();
   for (const transaction of transactions) {
@@ -335,15 +248,64 @@ export function getMonthBillOccurrences({
         transactions: transactionsBySchedule.get(schedule.id) ?? [],
         month,
         upcomingLength,
-        cardBills: cardBillsBySchedule?.get(schedule.id),
       }),
     )
-    .sort(
-      (a, b) =>
-        STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
-        a.date.localeCompare(b.date) ||
-        a.name.localeCompare(b.name),
-    );
+    .sort(compareOccurrences);
+}
+
+/** What still needs attention first, then by date. */
+export function compareOccurrences(a: BillOccurrence, b: BillOccurrence) {
+  return (
+    STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+    a.date.localeCompare(b.date) ||
+    a.name.localeCompare(b.name)
+  );
+}
+
+const CARD_BILL_STATUS: Record<CardBillStatus, BillStatus> = {
+  paid: 'paid',
+  'rolled-over': 'paid',
+  overdue: 'missed',
+  closed: 'upcoming',
+  open: 'scheduled',
+  future: 'scheduled',
+};
+
+/** What was settled of a bill that is over, or what is left to pay of it. */
+function getCardBillAmount({ status, projected, paid }: OutlookBill) {
+  switch (status) {
+    case 'paid':
+      return projected;
+    case 'rolled-over':
+      return paid;
+    default:
+      return projected - paid;
+  }
+}
+
+/** The card bills due in a month, next to the bills of the schedules. */
+export function getCardBillOccurrences(
+  bills: readonly OutlookBill[],
+  cards: readonly Pick<CardSummary, 'accountId' | 'name'>[],
+  today: string,
+): BillOccurrence[] {
+  const names = new Map(cards.map(card => [card.accountId, card.name]));
+  return bills
+    .filter(bill => getCardBillAmount(bill) > 0)
+    .map(bill => ({
+      id: `${bill.accountId}-${bill.month}`,
+      scheduleId: null,
+      cardAccountId: bill.accountId,
+      name: names.get(bill.accountId) ?? '',
+      date: bill.dueDate,
+      amount: -getCardBillAmount(bill),
+      isIncome: false,
+      isEstimate: bill.status === 'open' || bill.status === 'future',
+      status:
+        bill.status === 'closed' && bill.dueDate === today
+          ? 'due'
+          : CARD_BILL_STATUS[bill.status],
+    }));
 }
 
 export function getBillTotals(

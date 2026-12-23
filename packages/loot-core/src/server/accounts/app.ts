@@ -5,6 +5,7 @@ import * as asyncStorage from '#platform/server/asyncStorage';
 import * as connection from '#platform/server/connection';
 import { logger } from '#platform/server/log';
 import { createApp } from '#server/app';
+import { refreshReportedCards } from '#server/cards/reported-cards';
 import * as db from '#server/db';
 import {
   APIError,
@@ -1627,6 +1628,8 @@ async function accountsBankSync({
       }
     }
   }
+
+  await refreshReportedCards(accounts.map(account => account.id));
 
   if (updatedAccounts.length > 0) {
     connection.send('sync-event', {

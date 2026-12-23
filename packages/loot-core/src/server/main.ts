@@ -17,7 +17,7 @@ import { aqlQuery } from './aql';
 import { app as authApp } from './auth/app';
 import { app as budgetApp } from './budget/app';
 import { app as budgetFilesApp } from './budgetfiles/app';
-import { app as creditCardBillsApp } from './credit-card-bills/app';
+import { app as cardsApp } from './cards/app';
 import { app as dashboardApp } from './dashboard/app';
 import * as db from './db';
 import * as encryption from './encryption';
@@ -27,6 +27,7 @@ import { app as filtersApp } from './filters/app';
 import { app as forecastApp } from './forecast/app';
 import { app as formulasApp } from './formulas/app';
 import { app } from './main-app';
+import { app as monthOutlookApp } from './month-outlook/app';
 import { mutator, runHandler } from './mutators';
 import { app as notesApp } from './notes/app';
 import { app as payeesApp } from './payees/app';
@@ -156,7 +157,8 @@ app.combine(
   encryptionApp,
   tagsApp,
   storageApp,
-  creditCardBillsApp,
+  cardsApp,
+  monthOutlookApp,
 );
 
 export function getDefaultDocumentDir() {

@@ -11,7 +11,9 @@ import {
   closeAndDownloadBudget,
   uploadBudget,
 } from './budgetfiles/budgetfilesSlice';
+import { cardQueries } from './cards';
 import { pushModal } from './modals/modalsSlice';
+import { monthOutlookQueries } from './month-outlook';
 import { addNotification } from './notifications/notificationsSlice';
 import type { Notification } from './notifications/notificationsSlice';
 import { payeeQueries } from './payees';
@@ -28,6 +30,27 @@ const BUDGET_BOUNDS_TABLES = [
   'transactions',
   'categories',
   'preferences',
+];
+
+// `preferences` holds what the bank reports for each card and its settings.
+const CARD_TABLES = [
+  'accounts',
+  'payees',
+  'payee_mapping',
+  'preferences',
+  'transactions',
+];
+
+const MONTH_OUTLOOK_TABLES = [
+  ...CARD_TABLES,
+  'categories',
+  'category_groups',
+  'category_mapping',
+  'reflect_budgets',
+  'rules',
+  'schedules',
+  'schedules_next_date',
+  'zero_budgets',
 ];
 
 // Notifications for sync events that can fire during budget load
@@ -137,6 +160,16 @@ export function listenForSyncEvent(store: AppStore, queryClient: QueryClient) {
       if (tables.some(table => BUDGET_BOUNDS_TABLES.includes(table))) {
         void queryClient.invalidateQueries({
           queryKey: budgetBoundsQueries.all(),
+        });
+      }
+
+      if (tables.some(table => CARD_TABLES.includes(table))) {
+        void queryClient.invalidateQueries({ queryKey: cardQueries.all() });
+      }
+
+      if (tables.some(table => MONTH_OUTLOOK_TABLES.includes(table))) {
+        void queryClient.invalidateQueries({
+          queryKey: monthOutlookQueries.all(),
         });
       }
 

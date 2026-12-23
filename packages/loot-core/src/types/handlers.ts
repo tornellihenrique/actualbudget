@@ -4,12 +4,13 @@ import type { AdminHandlers } from '#server/admin/app';
 import type { AuthHandlers } from '#server/auth/app';
 import type { BudgetHandlers } from '#server/budget/app';
 import type { BudgetFileHandlers } from '#server/budgetfiles/app';
-import type { CreditCardBillsHandlers } from '#server/credit-card-bills/app';
+import type { CardsHandlers } from '#server/cards/app';
 import type { DashboardHandlers } from '#server/dashboard/app';
 import type { EncryptionHandlers } from '#server/encryption/app';
 import type { FiltersHandlers } from '#server/filters/app';
 import type { ForecastHandlers } from '#server/forecast/app';
 import type { FormulasHandlers } from '#server/formulas/app';
+import type { MonthOutlookHandlers } from '#server/month-outlook/app';
 import type { NotesHandlers } from '#server/notes/app';
 import type { PayeesHandlers } from '#server/payees/app';
 import type { PreferencesHandlers } from '#server/preferences/app';
@@ -51,6 +52,7 @@ export type Handlers = {} & ServerHandlers &
   TagsHandlers &
   StorageHandlers &
   AuthHandlers &
-  CreditCardBillsHandlers;
+  CardsHandlers &
+  MonthOutlookHandlers;
 
 export type HandlerFunctions = Handlers[keyof Handlers];
