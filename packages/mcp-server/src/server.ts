@@ -6,6 +6,7 @@ import { registerCardBillTools } from './tools/card-bills';
 import { registerCategoryTools } from './tools/categories';
 import type { ToolContext, ToolRegistrar } from './tools/context';
 import { registerHistoryTools } from './tools/history';
+import { registerMonthOutlookTools } from './tools/month-outlook';
 import { registerNotebookTools } from './tools/notebook';
 import { registerOverviewTools } from './tools/overview';
 import { registerPayeeTools } from './tools/payees';
@@ -18,6 +19,7 @@ import { registerTransactionTools } from './tools/transactions';
 const INSTRUCTIONS = [
   "This server manages a personal budget in Actual Budget on the owner's behalf.",
   'Begin every session by calling read_notebook, then get_overview; the notebook holds the conventions and decisions to follow.',
+  'For anything about how the month is going or will end, call get_month_outlook; for card bills (faturas) and installments, get_card_bills. A card account balance is never money the owner has or a bill to quote.',
   'Amounts are decimals in the budget currency; expenses are negative. Dates are YYYY-MM-DD.',
   'Prefer fixing the cause over the symptom: when a merchant keeps arriving uncategorized, extend a rule rather than only editing transactions.',
   'Changes are logged and a backup is taken before the first change each day, but still confirm with the owner before bulk or destructive changes they did not ask for.',
@@ -36,6 +38,7 @@ const REGISTRARS: ToolRegistrar[] = [
   registerReportTools,
   registerSyncTools,
   registerCardBillTools,
+  registerMonthOutlookTools,
   registerHistoryTools,
 ];
 

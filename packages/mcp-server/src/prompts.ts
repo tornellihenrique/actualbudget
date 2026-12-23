@@ -25,7 +25,7 @@ export function registerPrompts(server: McpServer) {
           '2. Categorize uncategorized transactions using the notebook conventions. Do the confident ones directly; when a merchant recurs, add it to the matching rule instead of only fixing the transaction. Ask me only about the ones you cannot infer, in one compact list with your best guess for each.',
           '3. Check schedules: link payments that arrived but were not matched, and tell me about anything genuinely unpaid.',
           '4. Look for duplicates and unlinked card payments.',
-          '5. Finish with a short summary: spending this month versus last month by group, anything unusual, and what you changed. Record new decisions in the notebook.',
+          '5. Finish with a short summary: how the month is heading to end and which categories are over or at risk (get_month_outlook), the card bills coming up (get_card_bills), anything unusual, and what you changed. Record new decisions in the notebook.',
         ].join('\n'),
       ),
   );
