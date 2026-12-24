@@ -8,9 +8,9 @@ import type {
 import { Amount } from '#components/Amount';
 import { DataTable } from '#components/DataTable';
 
-import { CategoryLink } from './CategoryLink';
 import { PaceBar } from './PaceBar';
 import { PaceStatus } from './PaceStatus';
+import { SpendingLink } from './SpendingLink';
 
 type PaceTableProps = {
   categories: OutlookCategory[];
@@ -48,7 +48,11 @@ export function PaceTable({ categories, month }: PaceTableProps) {
         {categories.map(category => (
           <tr key={category.id ?? 'none'}>
             <th scope="row">
-              <CategoryLink category={category} month={month.month} />
+              <SpendingLink
+                id={category.id}
+                name={category.name}
+                month={month.month}
+              />
             </th>
             <td>
               <PaceBar category={category} />

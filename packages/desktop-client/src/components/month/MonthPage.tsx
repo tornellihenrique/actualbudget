@@ -21,6 +21,7 @@ import { MonthBillsPanel } from './MonthBillsPanel';
 import { MonthHeadline } from './MonthHeadline';
 import { MonthNavigation } from './MonthNavigation';
 import { MonthTrendPanel } from './MonthTrendPanel';
+import { SpendingBreakdownPanel } from './SpendingBreakdownPanel';
 import { StaleAccountsNotice } from './StaleAccountsNotice';
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -95,6 +96,13 @@ function MonthContent({ outlook }: { outlook: MonthOutlookResult }) {
           occurrences={outlook.occurrences}
         />
       </Columns>
+      {month.kind !== 'future' && (
+        <SpendingBreakdownPanel
+          key={month.month}
+          month={month}
+          categories={outlook.categories}
+        />
+      )}
       <BudgetPacePanel
         month={month}
         categories={outlook.categories}

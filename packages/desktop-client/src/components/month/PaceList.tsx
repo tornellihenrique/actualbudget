@@ -12,9 +12,9 @@ import type {
 
 import { Amount } from '#components/Amount';
 
-import { CategoryLink } from './CategoryLink';
 import { PaceBar } from './PaceBar';
 import { PaceStatus } from './PaceStatus';
+import { SpendingLink } from './SpendingLink';
 
 type PaceListProps = {
   categories: OutlookCategory[];
@@ -42,7 +42,11 @@ export function PaceList({ categories, month }: PaceListProps) {
               minHeight: 28,
             }}
           >
-            <CategoryLink category={category} month={month.month} />
+            <SpendingLink
+              id={category.id}
+              name={category.name}
+              month={month.month}
+            />
             <PaceStatus category={category} isPast={month.kind === 'past'} />
           </View>
           <PaceBar category={category} />

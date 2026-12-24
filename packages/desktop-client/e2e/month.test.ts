@@ -34,6 +34,18 @@ test.describe('Month', () => {
     await expect(page.getByText('If you spend as you have been')).toBeVisible();
   });
 
+  test('ranks what the money was spent on', async () => {
+    await page.getByRole('button', { name: 'Previous month' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Where the money went' }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Groups', exact: true }).click();
+    await page.getByRole('button', { name: 'Usual Expenses' }).click();
+    await expect(page).toHaveURL(/\/accounts$/);
+    await expect(page.getByText('category group')).toBeVisible();
+  });
+
   test('says so when there are no cards', async () => {
     await page.getByRole('link', { name: 'Cards', exact: true }).click();
     await expect(page.getByText('No credit cards yet.')).toBeVisible();
