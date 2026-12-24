@@ -75,6 +75,13 @@ the explicit unknown bucket) are explained in the notebook.
   page and answers with how much the month ends, in two versions: at the recent
   pace (scheduled bills, card bills and the last months' spending per category)
   and following the budget. The margin is what held in 8 of 10 past months.
+- The current month is expected to end at the recent pace. The months after it
+  start from there and follow their budget, so what is over this month weighs on
+  the balance once and is not repeated. The recent pace is still shown for them,
+  without the one-offs their budget leaves out (trips, family loans).
+- "Where the money went" ranks what was spent, by category or group, with refunds
+  taken off. It leaves out card bill payments and other transfers, which the
+  custom reports count under "Uncategorized & Off budget".
 - A card's account balance holds every future installment, so it is never shown
   as a balance. The bill (fatura) is, by the month it is due.
 - Closed bills use the total Pluggy reports. Open and future ones add up the
