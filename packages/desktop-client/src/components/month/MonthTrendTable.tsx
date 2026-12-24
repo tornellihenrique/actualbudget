@@ -50,15 +50,15 @@ export function MonthTrendTable({
           </th>
           <th scope="col">
             {isNarrowWidth ? (
-              <Trans>On budget</Trans>
+              <Trans>At pace</Trans>
             ) : (
-              <Trans>Following the budget</Trans>
+              <Trans>At your recent pace</Trans>
             )}
           </th>
         </tr>
       </thead>
       <tbody>
-        {months.map(({ month, kind, projected, planned }) => {
+        {months.map(({ month, kind, projected, atPace }) => {
           const estimate =
             kind === 'past' ? {} : { isRounded: true, isEstimate: true };
           return (
@@ -115,8 +115,8 @@ export function MonthTrendTable({
                 />
               </td>
               <td>
-                {planned && (
-                  <Amount value={planned.closingBalance} isRounded isEstimate />
+                {atPace && (
+                  <Amount value={atPace.closingBalance} isRounded isEstimate />
                 )}
               </td>
             </tr>

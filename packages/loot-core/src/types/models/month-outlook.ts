@@ -52,7 +52,7 @@ export type OutlookBill = {
   /** What is on the bill already. */
   known: IntegerAmount;
   paid: IntegerAmount;
-  /** Where the bill should end up, at the recent pace. */
+  /** Where the bill should end up. */
   projected: IntegerAmount;
   /** Where it should end up if the budget is followed. */
   planned: IntegerAmount;
@@ -83,11 +83,22 @@ export type OutlookMonth = {
   incomeBudgeted: IntegerAmount;
   spendingBudgeted: IntegerAmount;
   cash: OutlookCashFlow;
-  /** What happened, or what the recent pace leads to. */
+  /**
+   * What happened, or what to expect: the recent pace for the current month,
+   * and the budget, where there is one, for the months after it.
+   */
   projected: OutlookScenario;
-  /** What following the budget from today on leads to. Null for past months. */
+  /** What the recent pace leads to. Null for past months. */
+  atPace: OutlookScenario | null;
+  /**
+   * What following the budget leads to, from today on or, in later months,
+   * from where this one is heading. Null for past months.
+   */
   planned: OutlookScenario | null;
-  /** How far off the projection was in 8 of 10 past months. */
+  /**
+   * How far off the recent pace was in 8 of 10 past months. Null where it
+   * leaves out unbudgeted spending, which those months had.
+   */
   margin: { closingBalance: IntegerAmount; spending: IntegerAmount } | null;
   bills: OutlookBill[];
 };

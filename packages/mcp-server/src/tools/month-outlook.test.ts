@@ -39,6 +39,7 @@ const month: OutlookMonth = {
     current: 0,
   },
   projected: scenario,
+  atPace: scenario,
   planned: scenario,
   margin: { closingBalance: 270700, spending: 150000 },
   bills: [],
@@ -64,6 +65,7 @@ describe('describeOutlookMonth', () => {
     const past = describeOutlookMonth({
       ...month,
       kind: 'past',
+      atPace: null,
       planned: null,
       margin: null,
     });

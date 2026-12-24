@@ -86,7 +86,7 @@ function CurrentFigures({ month, allowance }: MonthHeadlineProps) {
 
 function FutureFigures({ month }: { month: OutlookMonth }) {
   const lastDay = useLastDay(month.month);
-  const { planned, projected } = month;
+  const { planned, projected, atPace } = month;
 
   return (
     <>
@@ -102,12 +102,20 @@ function FutureFigures({ month }: { month: OutlookMonth }) {
           detail={<SavedDetail saved={planned.saved} />}
         />
       )}
-      <Figure
-        isPrimary={!planned}
-        label={<Trans>If you spend as you have been</Trans>}
-        value={<Amount value={projected.closingBalance} isRounded isEstimate />}
-        detail={<PaceMargin month={month} />}
-      />
+      {atPace && (
+        <Figure
+          isPrimary={!planned}
+          label={<Trans>If you spend as you have been</Trans>}
+          value={<Amount value={atPace.closingBalance} isRounded isEstimate />}
+          detail={
+            month.margin ? (
+              <PaceMargin month={month} />
+            ) : (
+              <SavedDetail saved={atPace.saved} />
+            )
+          }
+        />
+      )}
       <SpendingFigure month={month} />
       <Figure
         label={<Trans>Card bills so far</Trans>}

@@ -34,15 +34,22 @@ export function describeOutlookMonth(month: OutlookMonth) {
   return {
     month: month.month,
     kind: month.kind,
-    [month.kind === 'past' ? 'actual' : 'at_recent_pace']: {
-      ...describeScenario(month.projected),
-      ...(month.margin
-        ? {
-            closing_balance_margin: toAmount(month.margin.closingBalance),
-            spending_margin: toAmount(month.margin.spending),
-          }
-        : {}),
-    },
+    ...(month.kind === 'past'
+      ? { actual: describeScenario(month.projected) }
+      : {}),
+    ...(month.atPace
+      ? {
+          at_recent_pace: {
+            ...describeScenario(month.atPace),
+            ...(month.margin
+              ? {
+                  closing_balance_margin: toAmount(month.margin.closingBalance),
+                  spending_margin: toAmount(month.margin.spending),
+                }
+              : {}),
+          },
+        }
+      : {}),
     ...(month.planned
       ? { following_the_budget: describeScenario(month.planned) }
       : {}),
@@ -112,7 +119,7 @@ export const registerMonthOutlookTools: ToolRegistrar = (server, ctx) => {
     {
       title: 'How the month ends',
       description:
-        "Use this for how much money there will be at the end of a month, whether spending is on pace, how much can still be spent, and months ahead or back. Money is counted in the bank accounts only: a card purchase leaves the bank when its bill is paid. Every month runs from its first to its last day. Two forecasts: at_recent_pace follows the last months' spending, scheduled bills and card bills, with a margin that held in 8 of 10 past months; following_the_budget assumes the rest of the budget is respected. Spending and bills are positive here. Lists each category's pace, the month's bills and income with their status, and accounts whose bank connection seems to have stopped, which make the month incomplete.",
+        "Use this for how much money there will be at the end of a month, whether spending is on pace, how much can still be spent, and months ahead or back. Money is counted in the bank accounts only: a card purchase leaves the bank when its bill is paid. Every month runs from its first to its last day. Two forecasts: at_recent_pace follows the last months' spending, scheduled bills and card bills, with a margin that held in 8 of 10 past months; following_the_budget assumes the budget is respected, from today on or, in later months, from where the current one is heading. Quote at_recent_pace for the current month and following_the_budget for later ones, which is what the app shows; at_recent_pace leaves one-offs outside the budget out of later months. Spending and bills are positive here. Lists each category's pace, the month's bills and income with their status, and accounts whose bank connection seems to have stopped, which make the month incomplete.",
       inputSchema: {
         month: z
           .string()

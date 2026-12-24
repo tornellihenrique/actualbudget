@@ -12,7 +12,11 @@ import type { OutlookMonth } from '@actual-app/core/types/models';
 
 import { Panel } from '#components/Panel';
 
-import { getMonthsWithin, getTrendPoints } from './monthTrend';
+import {
+  getMonthsWithin,
+  getTrendPoints,
+  isBudgetProjection,
+} from './monthTrend';
 import { MonthTrendChart } from './MonthTrendChart';
 import { MonthTrendTable } from './MonthTrendTable';
 
@@ -32,7 +36,7 @@ export function MonthTrendPanel({
   const { isNarrowWidth } = useResponsive();
   const [reach, setReach] = useState<number>(6);
   const visibleMonths = getMonthsWithin(months, reach);
-  const hasPlan = visibleMonths.some(({ planned }) => planned);
+  const hasBudget = visibleMonths.some(isBudgetProjection);
 
   return (
     <Panel
@@ -66,11 +70,15 @@ export function MonthTrendPanel({
           <Trans>What you had</Trans>
         </LegendItem>
         <LegendItem color={theme.reportsBlue} isDashed>
-          <Trans>If you spend as you have been</Trans>
+          {hasBudget ? (
+            <Trans>This month at your recent pace, then the budget</Trans>
+          ) : (
+            <Trans>If you spend as you have been</Trans>
+          )}
         </LegendItem>
-        {hasPlan && (
+        {hasBudget && (
           <LegendItem color={theme.chartQual3} isDashed>
-            <Trans>If you follow the budget</Trans>
+            <Trans>If you keep spending as you have been</Trans>
           </LegendItem>
         )}
       </View>

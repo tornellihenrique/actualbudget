@@ -13,7 +13,7 @@ function makeMonth(
   month: string,
   kind: OutlookMonth['kind'],
   closing: number,
-  planned: number | null = null,
+  { planned, atPace }: { planned?: number; atPace?: number } = {},
 ): OutlookMonth {
   return {
     month,
@@ -34,8 +34,9 @@ function makeMonth(
       current: 0,
     },
     projected: scenario(closing),
+    atPace: atPace == null ? null : scenario(atPace),
     planned: planned == null ? null : scenario(planned),
-    margin: kind === 'past' ? null : { closingBalance: 10, spending: 10 },
+    margin: kind === 'current' ? { closingBalance: 10, spending: 10 } : null,
     bills: [],
   };
 }
@@ -43,8 +44,8 @@ function makeMonth(
 const MONTHS = [
   makeMonth('2026-10', 'past', 100),
   makeMonth('2026-11', 'past', 200),
-  makeMonth('2026-12', 'current', 150, 180),
-  makeMonth('2027-01', 'future', 120, 210),
+  makeMonth('2026-12', 'current', 150, { planned: 180, atPace: 150 }),
+  makeMonth('2027-01', 'future', 210, { planned: 210, atPace: 120 }),
 ];
 
 it('joins the lines at the end of the last month that is over', () => {
@@ -54,29 +55,45 @@ it('joins the lines at the end of the last month that is over', () => {
       actual: 100,
       projected: null,
       range: null,
-      planned: null,
+      atPace: null,
+      isBudgeted: false,
     },
     {
       month: '2026-11',
       actual: 200,
       projected: 200,
       range: [200, 200],
-      planned: 200,
+      atPace: null,
+      isBudgeted: false,
     },
     {
       month: '2026-12',
       actual: null,
       projected: 150,
       range: [140, 160],
-      planned: 180,
+      atPace: 150,
+      isBudgeted: false,
     },
     {
       month: '2027-01',
       actual: null,
-      projected: 120,
-      range: [110, 130],
-      planned: 210,
+      projected: 210,
+      range: null,
+      atPace: 120,
+      isBudgeted: true,
     },
+  ]);
+});
+
+it('leaves the recent pace out when nothing follows a budget', () => {
+  const months = [
+    makeMonth('2026-12', 'current', 150, { atPace: 150 }),
+    makeMonth('2027-01', 'future', 120, { atPace: 120 }),
+  ];
+
+  expect(getTrendPoints(months).map(({ atPace }) => atPace)).toEqual([
+    null,
+    null,
   ]);
 });
 

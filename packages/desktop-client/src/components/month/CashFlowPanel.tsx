@@ -12,6 +12,8 @@ import { Amount } from '#components/Amount';
 import { Panel } from '#components/Panel';
 import { useLocale } from '#hooks/useLocale';
 
+import { isBudgetProjection } from './monthTrend';
+
 type CashFlowPanelProps = {
   month: OutlookMonth;
 };
@@ -29,7 +31,13 @@ export function CashFlowPanel({ month }: CashFlowPanelProps) {
   return (
     <Panel
       title={<Trans>Money in the bank</Trans>}
-      subtitle={isPast ? undefined : <Trans>At your recent pace</Trans>}
+      subtitle={
+        isPast ? undefined : isBudgetProjection(month) ? (
+          <Trans>Following the budget</Trans>
+        ) : (
+          <Trans>At your recent pace</Trans>
+        )
+      }
     >
       <View>
         <BalanceRow value={cash.opening} isEstimate={kind === 'future'}>

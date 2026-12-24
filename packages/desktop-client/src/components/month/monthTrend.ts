@@ -7,15 +7,23 @@ export type TrendPoint = {
   projected: number | null;
   /** The likely range of the projection. */
   range: [number, number] | null;
-  planned: number | null;
+  /** The recent pace, once the projection follows the budget instead. */
+  atPace: number | null;
+  isBudgeted: boolean;
 };
+
+/** Whether what to expect of the month comes from its budget. */
+export function isBudgetProjection({ kind, planned }: OutlookMonth) {
+  return kind === 'future' && planned != null;
+}
 
 /** The money in the bank at the end of each month, one line per scenario. */
 export function getTrendPoints(months: readonly OutlookMonth[]): TrendPoint[] {
   const lastPast = months.filter(({ kind }) => kind === 'past').at(-1);
+  const hasBudget = months.some(isBudgetProjection);
 
   return months.map(outlook => {
-    const { month, kind, projected, planned, margin } = outlook;
+    const { month, kind, projected, atPace, margin } = outlook;
     const balance = projected.closingBalance;
 
     if (kind === 'past') {
@@ -26,16 +34,20 @@ export function getTrendPoints(months: readonly OutlookMonth[]): TrendPoint[] {
         actual: balance,
         projected: start,
         range: start == null ? null : [start, start],
-        planned: start,
+        atPace: null,
+        isBudgeted: false,
       };
     }
-    const spread = margin?.closingBalance ?? 0;
     return {
       month,
       actual: null,
       projected: balance,
-      range: [balance - spread, balance + spread],
-      planned: planned?.closingBalance ?? null,
+      range: margin && [
+        balance - margin.closingBalance,
+        balance + margin.closingBalance,
+      ],
+      atPace: hasBudget ? (atPace?.closingBalance ?? null) : null,
+      isBudgeted: isBudgetProjection(outlook),
     };
   });
 }

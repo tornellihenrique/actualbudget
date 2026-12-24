@@ -38,12 +38,13 @@ export function MonthTrendChart({ points, style }: MonthTrendChartProps) {
   const isPrivate = usePrivacyMode();
   const animationProps = useRechartsAnimation({ animationDuration: 400 });
   const hasNegative = points.some(
-    ({ range, planned }) => (range?.[0] ?? 0) < 0 || (planned ?? 0) < 0,
+    ({ range, projected, atPace }) =>
+      Math.min(range?.[0] ?? 0, projected ?? 0, atPace ?? 0) < 0,
   );
 
   const lines = [
+    { dataKey: 'atPace', color: theme.chartQual3, isDashed: true },
     { dataKey: 'projected', color: theme.reportsBlue, isDashed: true },
-    { dataKey: 'planned', color: theme.chartQual3, isDashed: true },
     { dataKey: 'actual', color: theme.reportsBlue, isDashed: false },
   ];
 
@@ -132,7 +133,7 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
     return null;
   }
 
-  const { month, actual, projected, range, planned } = point;
+  const { month, actual, projected, range, atPace, isBudgeted } = point;
   return (
     <View
       style={{
@@ -159,7 +160,15 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
       ) : (
         <>
           {projected != null && (
-            <TooltipRow label={<Trans>At your recent pace</Trans>}>
+            <TooltipRow
+              label={
+                isBudgeted ? (
+                  <Trans>Following the budget</Trans>
+                ) : (
+                  <Trans>At your recent pace</Trans>
+                )
+              }
+            >
               <Amount value={projected} isRounded isEstimate />
             </TooltipRow>
           )}
@@ -171,9 +180,9 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
               </Trans>
             </TooltipRow>
           )}
-          {planned != null && (
-            <TooltipRow label={<Trans>Following the budget</Trans>}>
-              <Amount value={planned} isRounded isEstimate />
+          {isBudgeted && atPace != null && (
+            <TooltipRow label={<Trans>At your recent pace</Trans>}>
+              <Amount value={atPace} isRounded isEstimate />
             </TooltipRow>
           )}
         </>

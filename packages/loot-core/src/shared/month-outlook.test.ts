@@ -177,8 +177,44 @@ describe('getMonthOutlook', () => {
     const [bill] = getMonth(outlook, '2027-01').bills;
 
     expect(bill).toMatchObject({ known: 30000, status: 'open' });
-    // The rest of December's food budget, plus January 1st to 4th.
-    expect(bill.planned).toBe(80000 + Math.round((80000 * 4) / 31));
+    // December's food as it is heading, plus the budget of January 1st to 4th.
+    const december = getMonth(outlook, '2026-12').projected.spending;
+    expect(bill.planned).toBeCloseTo(december + (80000 * 4) / 31, -1);
+  });
+
+  it('follows the budget after this month, from where this one is heading', () => {
+    const { months } = getOutlook({
+      budgets: [['2026-12', BUDGET]],
+      transactions: [entry('2026-12-08', -300000, 'food', { accountId: CARD })],
+    });
+    const [december, january, february] = months.slice(-3);
+
+    expect(december.projected).toEqual(december.atPace);
+    expect(january.projected).toEqual(january.planned);
+    expect(january.projected.spending).toBe(280000);
+    expect(january.cash.opening).toBe(december.projected.closingBalance);
+    expect(january.bills[0].projected).toBeGreaterThanOrEqual(300000);
+    expect(february.projected.saved).toBe(220000);
+  });
+
+  it('does not repeat a one-off in later months the budget leaves it out of', () => {
+    const trips = ['2026-09-15', '2026-10-15', '2026-11-15'].map(date =>
+      entry(date, -400000, 'trip'),
+    );
+    const withBudget = getOutlook({
+      budgets: [['2026-12', BUDGET]],
+      transactions: trips,
+    });
+    const january = getMonth(withBudget, '2027-01');
+
+    expect(january.atPace?.spending).toBeLessThan(400000);
+    expect(january.margin).toBeNull();
+    expect(withBudget.unplanned).toBeGreaterThan(0);
+
+    const withoutBudget = getOutlook({ transactions: trips });
+    expect(
+      getMonth(withoutBudget, '2027-01').projected.spending,
+    ).toBeGreaterThan(600000);
   });
 
   it('does not count a scheduled bill on top of the budget for it', () => {

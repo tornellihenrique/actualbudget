@@ -45,7 +45,11 @@ export function BudgetPacePanel({
     <Panel
       title={<Trans>Spending against the budget</Trans>}
       subtitle={
-        isPast ? undefined : (
+        isPast ? undefined : month.kind === 'future' ? (
+          <Trans>
+            The bars are where your recent pace leads. The line is the budget.
+          </Trans>
+        ) : (
           <Trans>
             The lighter part of each bar is what is still expected this month.
             The line is the budget.

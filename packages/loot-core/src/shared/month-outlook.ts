@@ -38,6 +38,7 @@ import type {
   ExtraSpending,
   KnownSpending,
   RestOfMonth,
+  ScenarioMonth,
 } from './outlook-projection';
 import {
   buildSpendingHistory,
@@ -161,6 +162,7 @@ function getPastMonth(
         cardBills: cash.cardBillsPaid,
         closingBalance: cash.current,
       },
+      atPace: null,
       planned: null,
       margin: null,
       bills: toOutlookBills(month, input.cards, null, null),
@@ -258,6 +260,13 @@ function getRestOfMonth(
         )
       : 0,
   };
+}
+
+/** One way the months ahead could go, carried from each into the next. */
+type OutlookPath = { tracker: BillTracker; opening: IntegerAmount };
+
+function createPath(cards: readonly CardSummary[]): OutlookPath {
+  return { tracker: createBillTracker(cards), opening: 0 };
 }
 
 /** The current month as it is expected to end, to learn from for later ones. */
@@ -364,7 +373,8 @@ function getAllowance(
 
 /**
  * The months around today, seen as money in the bank at the end of each one:
- * what happened, what the recent pace leads to, and what the budget leads to.
+ * what happened, where this month is heading at the recent pace, and what the
+ * budget makes of the ones after it.
  */
 export function getMonthOutlook(input: OutlookInput): MonthOutlook {
   const { today, month: focusMonth, accounts, cards } = input;
@@ -425,11 +435,8 @@ export function getMonthOutlook(input: OutlookInput): MonthOutlook {
   const bankMargin = getForecastMargin(history, knownThroughToday, isBank);
   const monthMargin = getForecastMargin(history, () => 0);
 
-  const trackers: { projected: BillTracker; planned: BillTracker } = {
-    projected: createBillTracker(cards),
-    planned: createBillTracker(cards),
-  };
-  const opening = { projected: 0, planned: 0 };
+  const pacePath = createPath(cards);
+  const budgetPath = createPath(cards);
   let learned = history;
   let unplanned = 0;
   let allowance: MonthOutlook['allowance'] = null;
@@ -443,52 +450,66 @@ export function getMonthOutlook(input: OutlookInput): MonthOutlook {
       const isCurrent = index === 0;
       const budget = getBudget(month);
       const rest = getRestOfMonth(month, input, ledger, budget);
+      const hasBudget = budget.from != null;
+      const countsUnplanned = isCurrent || !hasBudget;
       const estimate = estimateSpending({
         history: learned,
         knownThrough: isCurrent ? knownThroughToday : () => 0,
-        budget: budget.from ? budget.spending : null,
+        budget: hasBudget ? budget.spending : null,
       });
-      const extra = {
-        projected: getExtraFromEstimate(rest, estimate, bankAccountId),
-        planned: getExtraFromBudget(
-          rest,
-          budget.spending,
-          shares,
-          bankAccountId,
-        ),
-      };
+      const paceExtra = getExtraFromEstimate(
+        rest,
+        // A later month's budget already says which one-offs to expect. Past
+        // ones, like a trip or a loan, would otherwise repeat every month.
+        countsUnplanned ? estimate : { ...estimate, unplanned: new Map() },
+        bankAccountId,
+      );
+      const budgetExtra = getExtraFromBudget(
+        rest,
+        budget.spending,
+        shares,
+        bankAccountId,
+      );
 
-      function project(kind: 'projected' | 'planned') {
-        trackers[kind].addPurchases(rest, extra[kind]);
+      function advance(path: OutlookPath, extra: ExtraSpending) {
+        path.tracker.addPurchases(rest, extra);
         const result = projectMonth({
           rest,
-          extra: extra[kind],
-          opening: opening[kind],
+          extra,
+          opening: path.opening,
           cards,
-          tracker: trackers[kind],
+          tracker: path.tracker,
           isCurrent,
         });
-        opening[kind] = result.scenario.closingBalance;
+        path.opening = result.scenario.closingBalance;
         return result;
       }
-      const projected = project('projected');
-      const planned = project('planned');
+      const atPace = advance(pacePath, paceExtra);
+      let planned: ScenarioMonth | null = null;
+      if (isCurrent) {
+        planned = hasBudget ? advance(createPath(cards), budgetExtra) : null;
+        // Later months follow the budget from where this one is heading.
+        advance(budgetPath, paceExtra);
+      } else if (hasBudget) {
+        planned = advance(budgetPath, budgetExtra);
+      }
+      const expected = isCurrent ? atPace : (planned ?? atPace);
 
       if (isCurrent) {
-        allowance = budget.from ? getAllowance(rest, extra.planned) : null;
+        allowance = hasBudget ? getAllowance(rest, budgetExtra) : null;
         learned = buildSpendingHistory(
-          [...spending, ...completeMonth(rest, extra.projected)],
+          [...spending, ...completeMonth(rest, paceExtra)],
           [...historyMonths, month],
         );
       }
       if (month === focusMonth) {
-        unplanned = Math.round(sumMap(extra.projected.get(UNPLANNED)));
+        unplanned = Math.round(sumMap(paceExtra.get(UNPLANNED)));
       }
       details.set(month, {
         budget,
         actual: rest.actual,
         known: getKnownByCategory(rest.known),
-        extra: extra.projected,
+        extra: paceExtra,
       });
 
       return {
@@ -497,11 +518,15 @@ export function getMonthOutlook(input: OutlookInput): MonthOutlook {
         budgetFrom: budget.from === month ? null : budget.from,
         incomeBudgeted: sumMap(budget.income),
         spendingBudgeted: sumMap(budget.spending),
-        cash: projected.cash,
-        projected: projected.scenario,
-        planned: budget.from ? planned.scenario : null,
+        cash: expected.cash,
+        projected: expected.scenario,
+        atPace: atPace.scenario,
+        planned: planned?.scenario ?? null,
         margin:
-          restMargin == null || bankMargin == null || monthMargin == null
+          !countsUnplanned ||
+          restMargin == null ||
+          bankMargin == null ||
+          monthMargin == null
             ? null
             : {
                 spending: isCurrent ? restMargin : monthMargin,
@@ -509,7 +534,12 @@ export function getMonthOutlook(input: OutlookInput): MonthOutlook {
                   Math.hypot(bankMargin, monthMargin * Math.sqrt(index)),
                 ),
               },
-        bills: toOutlookBills(month, cards, projected.bills, planned.bills),
+        bills: toOutlookBills(
+          month,
+          cards,
+          expected.bills,
+          planned?.bills ?? null,
+        ),
       };
     });
 
