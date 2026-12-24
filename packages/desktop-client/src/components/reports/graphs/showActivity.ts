@@ -12,6 +12,7 @@ import type {
 import { t } from 'i18next';
 
 import { ReportOptions } from '#components/reports/ReportOptions';
+import type { UncategorizedId } from '#components/reports/ReportOptions';
 
 type showActivityProps = {
   navigate: NavigateFunction;
@@ -26,11 +27,38 @@ type showActivityProps = {
   endDate?: string;
   field?: string; // 'group' becomes a category_group filter
   id?: string | string[]; // changed: supports array for oneOf
-  uncategorizedId?: 'off_budget' | 'transfer' | 'other' | 'all';
+  uncategorizedId?: UncategorizedId;
   interval?: string;
   bucketTagNames?: string[];
   scopeTagNames?: string[];
 };
+
+/** Matches what the reports count under each uncategorized item. */
+function getUncategorizedFilter(
+  uncategorizedId: Exclude<UncategorizedId, 'transfer'>,
+) {
+  if (uncategorizedId === 'other') {
+    return { field: 'category', op: 'is', value: null, type: 'id' };
+  }
+  const isOffBudget = { 'account.offbudget': true };
+  return {
+    field: 'account',
+    op: 'is',
+    value: null,
+    type: 'id',
+    ...(uncategorizedId === 'off_budget'
+      ? { customName: t('Off budget'), queryFilter: isOffBudget }
+      : {
+          customName: t('Uncategorized & Off budget'),
+          queryFilter: {
+            $or: [
+              { $and: [{ category: null }, { is_parent: false }] },
+              isOffBudget,
+            ],
+          },
+        }),
+  };
+}
 
 export function showActivity({
   navigate,
@@ -92,21 +120,22 @@ export function showActivity({
             value: true,
             type: 'boolean',
           }
-        : field === 'group'
-          ? !uncategorizedId &&
-            id && {
-              field: 'category_group',
-              op: 'is',
-              value: id,
-              type: 'id',
-            }
-          : id && {
-              // changed: use oneOf when id is an array, is when it's a string
-              field,
-              op: Array.isArray(id) ? 'oneOf' : 'is',
-              value: id,
-              type: 'id',
-            };
+        : uncategorizedId && uncategorizedId !== 'transfer'
+          ? getUncategorizedFilter(uncategorizedId)
+          : field === 'group'
+            ? id && {
+                field: 'category_group',
+                op: 'is',
+                value: id,
+                type: 'id',
+              }
+            : id && {
+                // changed: use oneOf when id is an array, is when it's a string
+                field,
+                op: Array.isArray(id) ? 'oneOf' : 'is',
+                value: id,
+                type: 'id',
+              };
 
   const filterConditions = [
     ...filters,

@@ -112,7 +112,52 @@ describe('showActivity', () => {
     });
   });
 
-  it('omits the category group filter for the uncategorized group', () => {
+  it.each([
+    [
+      'all',
+      {
+        $or: [
+          { $and: [{ category: null }, { is_parent: false }] },
+          { 'account.offbudget': true },
+        ],
+      },
+    ],
+    ['off_budget', { 'account.offbudget': true }],
+  ] as const)(
+    'keeps to what the report counts as uncategorized (%s)',
+    (uncategorizedId, queryFilter) => {
+      const navigate = vi.fn();
+
+      showActivity({
+        navigate,
+        categories,
+        accounts,
+        balanceTypeOp: 'totalAssets',
+        filters: [],
+        showHiddenCategories: true,
+        showOffBudget: true,
+        type: 'totals',
+        startDate: '2026-05-24',
+        endDate: '2026-05-30',
+        field: uncategorizedId === 'all' ? 'group' : 'category',
+        id: uncategorizedId === 'all' ? 'uncategorized' : '',
+        uncategorizedId,
+      });
+
+      const [, options] = navigate.mock.calls[0];
+
+      expect(options.state.filterConditions).toContainEqual(
+        expect.objectContaining({ queryFilter }),
+      );
+      expect(
+        options.state.filterConditions.filter((f: { field: string }) =>
+          ['category', 'category_group'].includes(f.field),
+        ),
+      ).toHaveLength(0);
+    },
+  );
+
+  it('looks for a missing category in the virtual Uncategorized one', () => {
     const navigate = vi.fn();
 
     showActivity({
@@ -126,18 +171,19 @@ describe('showActivity', () => {
       type: 'totals',
       startDate: '2026-05-24',
       endDate: '2026-05-30',
-      field: 'group',
-      id: 'uncategorized',
-      uncategorizedId: 'all',
+      field: 'category',
+      id: '',
+      uncategorizedId: 'other',
     });
 
     const [, options] = navigate.mock.calls[0];
 
-    expect(
-      options.state.filterConditions.filter((f: { field: string }) =>
-        ['category', 'category_group'].includes(f.field),
-      ),
-    ).toHaveLength(0);
+    expect(options.state.filterConditions).toContainEqual({
+      field: 'category',
+      op: 'is',
+      value: null,
+      type: 'id',
+    });
   });
 
   it('keeps the category filter for regular categories', () => {

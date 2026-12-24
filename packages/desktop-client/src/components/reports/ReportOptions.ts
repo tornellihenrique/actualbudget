@@ -365,7 +365,7 @@ export type QueryDataEntity = {
   amount: number;
 };
 
-type UncategorizedId = 'off_budget' | 'transfer' | 'other' | 'all';
+export type UncategorizedId = 'off_budget' | 'transfer' | 'other' | 'all';
 
 export type UncategorizedEntity = Pick<
   CategoryEntity,
